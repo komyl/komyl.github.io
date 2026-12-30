@@ -25,15 +25,17 @@ seo_checklist:
 
 Out-of-band management controllers sit beneath the operating system, own the host's power rails and virtual media, and stay reachable on the management network even when the server is powered off. When a critical vulnerability hits an end-of-life Baseboard Management Controller (BMC) whose vendor only ships fixes for newer generations, defenders face an unpleasant choice: retire working hardware immediately, rely solely on network segmentation, or reverse-engineer the firmware and patch the binary themselves.
 
-This write-up documents the reverse engineering, ARM binary patching, deterministic LZSS repacking, and physical hardware validation of five vulnerabilities in **HPE iLO 4 v2.82** (`CP053894`):
+In their [Lights Out](https://www.runzero.com/blog/lights-out-exposed/) BMC security research, HD Moore and the runZero research team disclosed a set of critical and high-severity vulnerabilities affecting HPE iLO controllers. HPE released official firmware updates for iLO 5 and newer generations, leaving end-of-life **HPE iLO 4 v2.82** (`CP053894`) unpatched.
 
-- **CVE-2026-65206**: Unauthenticated RMCP+ IPMI administrator bypass via payload-type confusion
-- **CVE-2026-65205**: Missing integrity and confidentiality enforcement on active RMCP+ sessions
-- **CVE-2026-65204**: Pre-authentication SSH transport packet-length signedness overflow
-- **CVE-2026-65207**: Infinite loop on truncated JSON `\u` Unicode escapes across 8 static copies
-- **CVE-2026-65209**: Unbounded recursion in Redfish's `jsoncpp` parser causing HTTPS denial of service
+This write-up is **not** a vulnerability discovery claim; full credit for discovering and disclosing these flaws belongs to HD Moore and runZero. Instead, this post documents the downstream defensive engineering work: locating five of those disclosed vulnerabilities inside the official iLO 4 v2.82 ARM firmware, writing minimal in-place binary patches, building a deterministic Python 3 LZSS repacking pipeline, solving a strict `W^X` constraint in GreenHills Integrity RTOS, and validating remediation on physical ProLiant Gen8 lab hardware using runZero's [`oobscan`](https://github.com/runZeroInc/oobscan):
 
-Beyond the five fixes themselves, building a safe hardware deployment path uncovered two instructive low-level realities: a bitmask bug in HPE's own `flash_ilo4 --direct` utility that can silently erase both kernels if given a trimmed image slice, and a strict `W^X` policy in GreenHills Integrity RTOS that faulted a naive `.data` code cave and forced a cleaner, stateless `.text` design.
+- [**CVE-2026-65206**](https://www.runzero.com/advisories/hpe-ilo-type-confusion-cve-2026-65206/): Unauthenticated RMCP+ IPMI administrator bypass via payload-type confusion
+- [**CVE-2026-65205**](https://www.runzero.com/advisories/hpe-ilo-ipmi-session-injection-cve-2026-65205/): Missing integrity and confidentiality enforcement on active RMCP+ sessions
+- [**CVE-2026-65204**](https://www.runzero.com/advisories/hpe-ilo-preauth-overflow-ssh-cve-2026-65204/): Pre-authentication SSH transport packet-length signedness overflow
+- [**CVE-2026-65207**](https://www.runzero.com/advisories/hpe-ilo-truncated-json-unicode-escape-dos-cve-2026-65207/): Infinite loop on truncated JSON `\u` Unicode escapes across 8 static copies
+- [**CVE-2026-65209**](https://www.runzero.com/advisories/hpe-ilo-redfish-nested-json-dos-cve-2026-65209/): Unbounded recursion in Redfish's `jsoncpp` parser causing HTTPS denial of service
+
+Along the way, building a safe flashing workflow uncovered two instructive low-level realities: a bitmask quirk in HPE's own `flash_ilo4 --direct` utility that can silently erase both kernels if given a trimmed image slice, and a strict `W^X` policy on `.data` inside GreenHills Integrity RTOS that forced a cleaner, stateless `.text` patch design.
 
 > **Research Scope:** All experiments were carried out on an isolated lab ProLiant Gen8 unit with physical recovery available. No proprietary HPE firmware binaries, signing material, or weaponized exploit scripts are distributed. Because custom firmware lacks HPE's private signing key, lab images disable internal image-signature checks and are intended for controlled defensive research only.
 
@@ -62,9 +64,9 @@ Inside the SPI image, the bootloader, both kernels, and the firmware update mana
 
 ### Deterministic Python 3 Pipeline and Bit-Exact LZSS Verification
 
-Existing public iLO 4 research scripts target Python 2 and older v2.50 offsets. Rather than carrying legacy offsets forward, I wrote a standalone, deterministic Python 3 pipeline to parse all image headers, decompress and recompress HPE's custom LZSS streams, assert exact expected bytes before every patch, and repack the `0x1001b16`-byte image.
+Foundational public work on the iLO 4 firmware format comes from Airbus SecLab's [`ilo4_toolbox`](https://github.com/airbus-seclab/ilo4_toolbox), which targeted Python 2 and older v2.50 offsets. Using that format knowledge as a reference point, I wrote a standalone, deterministic Python 3 pipeline for v2.82 to parse all headers, decompress and recompress HPE's custom LZSS streams, assert exact expected bytes before every patch, and repack the `0x1001b16`-byte image.
 
-Because a single off-by-one bug in LZSS recompression bricks the controller at early boot, I disassembled both ARM LZSS decompressors in Ghidra (`0xffff2024` in the bootloader and `0x20031198` in the kernel) and wrote a bit-exact Python emulator of the ARM loop. Every repacked component must decompress byte-for-byte identically through that emulator before any image is staged for hardware:
+Because a single off-by-one bug in LZSS recompression bricks the controller at early boot, I disassembled both ARM LZSS decompressors in [Ghidra](https://github.com/NationalSecurityAgency/ghidra) (`0xffff2024` in the bootloader and `0x20031198` in the kernel) and wrote a bit-exact Python emulator of the ARM loop. Every repacked component must decompress byte-for-byte identically through that emulator before any image is staged for hardware:
 
 | LZSS Component | Official (B) | Patched 5-CVE (B) | Delta (B) |
 | --- | --- | --- | --- |
@@ -77,9 +79,9 @@ All three recompressed components fit comfortably inside their existing flash pa
 
 ---
 
-## 2. Vulnerability Analysis and Minimal ARM Patches
+## 2. Binary Analysis and Minimal ARM Patches
 
-Every fix follows the same engineering rule: patch in place where possible, avoid speculative changes, verify single-instance vs multi-copy call graphs across the full ELF, and keep every patch justified by a Before/After hardware check.
+Every fix follows the same engineering rule: locate the exact vulnerable code path in v2.82, patch in place where possible, audit the full ELF for statically linked duplicate copies, and verify each change against Before/After hardware behavior.
 
 In total, the standalone 5-CVE build modifies **38 ARM sites** across **204 span bytes** (**109 differing bytes** before compression).
 
@@ -87,15 +89,15 @@ In total, the standalone 5-CVE build modifies **38 ARM sites** across **204 span
 
 ### 2.1 CVE-2026-65206: RMCP+ Open Session Payload-Type Confusion
 
-IPMI 2.0 RMCP+ session setup begins with an **Open Session Request** (payload type `0x10`) carrying three 8-byte algorithm records:
+As detailed in the [runZero advisory for CVE-2026-65206](https://www.runzero.com/advisories/hpe-ilo-type-confusion-cve-2026-65206/), IPMI 2.0 RMCP+ session setup begins with an **Open Session Request** (payload type `0x10`) carrying three 8-byte algorithm records:
 
 - Slot `0`: Authentication (`payload_type = 0x00`)
 - Slot `1`: Integrity (`payload_type = 0x01`)
 - Slot `2`: Confidentiality (`payload_type = 0x02`)
 
-In `.bmc.elf.text` (base VA `0x1ed3000`), the RMCP+ dispatcher at `0x1ef2150` routes Open Session packets through `0x1ef4610` into a 3-iteration loop at `0x1ef4578`. On each iteration, register `sl` holds the positional slot index (`0`, `1`, `2`), `r5` points to the current 8-byte record, and `r0` holds the record's declared type byte (`[r5]`).
+In v2.82's `.bmc.elf.text` (base VA `0x1ed3000`), the RMCP+ dispatcher at `0x1ef2150` routes Open Session packets through `0x1ef4610` into a 3-iteration loop at `0x1ef4578`. On each iteration, register `sl` holds the positional slot index (`0`, `1`, `2`), `r5` points to the current 8-byte record, and `r0` holds the record's declared type byte (`[r5]`).
 
-The bug is a classic **validation-vs-storage mismatch**:
+In assembly, the validation-vs-storage mismatch looks like this:
 
 ```text
 Incoming Slot 0 record:  type=0x02 (Confidentiality), len=8, algo=0x00 (None)
@@ -117,7 +119,7 @@ Here is the vulnerable instruction sequence at `0x1ef459c` (file offset `0x9cebc
 0x1ef45ac: 3f 00 11 03   tsteq   r1, #0x3f       ; skipped if r0 != 0
 ```
 
-Because `cmp r0, #0` only guards records that *claim* to be type `0x00`, putting a valid "no encryption" Confidentiality record (`0x02 / len 8 / algo 0x00`) in slot 0 bypasses the auth-algorithm-0 check, passes `rmcpplus_alg_supp` (`0x1ef4434`), and installs `RAKP-none` into the authentication slot. The attacker then completes RAKP without a password and obtains an administrator IPMI session.
+Because `cmp r0, #0` only guards records that *claim* to be type `0x00`, placing a valid "no encryption" Confidentiality record (`0x02 / len 8 / algo 0x00`) in slot 0 skips the auth-algorithm-0 check, passes `rmcpplus_alg_supp` (`0x1ef4434`), and installs `RAKP-none` into the authentication slot.
 
 #### Primary Patch and Zero-Length Hardening (5 Sites)
 
@@ -132,7 +134,7 @@ Replacing the five instructions at `0x1ef459c` binds every record's declared typ
 0x1ef45ac: e0 ad 1b e9   ldmdb   fp, {r5-r8,sl,fp,sp,pc}
 ```
 
-Auditing `rmcpplus_alg_supp` (`0x1ef4434`) exposed a secondary edge case: zero-length algorithm records (`len == 0`) took early shortcut branches instead of returning the standard RMCP+ error codes (`4`, `5`, `0x10`), and a `r8 == 0` branch at `0x1ef45d0` could bypass error handling. Replacing those four shortcut branches with ARM `NOP` (`00 00 a0 e1`) closes the zero-length path completely:
+While auditing `rmcpplus_alg_supp` (`0x1ef4434`) to verify edge cases around the patch, a secondary defect appeared: zero-length algorithm records (`len == 0`) took early shortcut branches instead of returning the standard RMCP+ error codes (`4`, `5`, `0x10`), and a `r8 == 0` branch at `0x1ef45d0` could skip error handling. Replacing those four shortcut branches with ARM `NOP` (`00 00 a0 e1`) closes the zero-length path cleanly:
 
 | Sub-Site | VA | File Offset | Original | Patched |
 | --- | --- | --- | --- | --- |
@@ -157,7 +159,7 @@ Full-ELF pattern scanning confirmed `0x1ef459c` is the sole RMCP+ Open Session p
 
 ### 2.2 CVE-2026-65205: Cleartext Command Injection on Active Sessions
 
-Even after an RMCP+ session negotiates HMAC-SHA1-96 integrity and AES-CBC-128 confidentiality, `ipmitrk_input` (`0x1ef2594` in `.bmc.elf.text`) inspects the incoming packet's payload-type auth/encrypt bits (`0x40` and `0x80`). If both bits are cleared, official v2.82 branches straight to the unprotected handler without verifying that the session actually negotiated `none / none`.
+Per the [runZero advisory for CVE-2026-65205](https://www.runzero.com/advisories/hpe-ilo-ipmi-session-injection-cve-2026-65205/), even after an RMCP+ session negotiates HMAC-SHA1-96 integrity and AES-CBC-128 confidentiality, `ipmitrk_input` (`0x1ef2594` in `.bmc.elf.text`) checks the incoming packet's payload-type auth/encrypt bits (`0x40` and `0x80`). If both bits are cleared, official v2.82 branches straight to the unprotected handler without checking whether the session actually negotiated `none / none`.
 
 #### In-Place Session Guard (1 Site, 24 Bytes)
 
@@ -179,7 +181,7 @@ On hardware, authenticated IPMI with `--proto negotiated` (`CIPHER=3`, `PROTO=in
 
 ### 2.3 CVE-2026-65204: One-Byte Signedness Overflow in Pre-Auth SSH
 
-In `.ssh.elf.text`, the pre-authentication SSH transport packet processor checks the incoming packet length `r5` before copying into a fixed buffer:
+As documented in the [runZero advisory for CVE-2026-65204](https://www.runzero.com/advisories/hpe-ilo-preauth-overflow-ssh-cve-2026-65204/), the pre-authentication SSH transport packet processor in `.ssh.elf.text` checks the incoming packet length `r5` before copying into a fixed buffer:
 
 ```asm
 ; .ssh.elf.text @ 0x03921748 (file 0x14be9b4)
@@ -204,9 +206,9 @@ Changing the ARM condition code from signed `LE` (`0xd`) to unsigned `LS` (`0x9`
 
 ### 2.4 CVE-2026-65207: Eight Statically Linked Copies of `json.c`
 
-A truncated Unicode escape inside JSON input (such as `\u12` at the end of a string) traps iLO 4's custom `json_parse_string` loop forever, wedging every HTTPS endpoint until a hardware reset.
+Per the [runZero advisory for CVE-2026-65207](https://www.runzero.com/advisories/hpe-ilo-truncated-json-unicode-escape-dos-cve-2026-65207/), a truncated Unicode escape inside JSON input (such as `\u12` at the end of a string) traps iLO 4's custom `json_parse_string` loop forever, wedging every HTTPS endpoint until a hardware reset.
 
-In GreenHills Integrity, each Virtual Address Space (VAS) is built with its own statically linked copy of shared utility code. Patching only `.webserv` would leave seven other daemons vulnerable. A full-ELF signature and call-graph scan located all **8 live copies** of `json_parse_string`:
+In GreenHills Integrity, each Virtual Address Space (VAS) is built with its own statically linked copy of shared utility code. Patching only `.webserv` would leave seven other daemons vulnerable. A full-ELF signature and call-graph scan in v2.82 located all **8 live copies** of `json_parse_string`:
 
 | Subsystem | VA | Subsystem | VA |
 | --- | --- | --- | --- |
@@ -221,13 +223,13 @@ Every copy shared identical relative branch offsets (`+0x110`, `+0x134`, `+0x3d4
 
 ### 2.5 CVE-2026-65209: Redfish `jsoncpp` Depth Guard and the `W^X` Lesson
 
-Redfish requests in `.restserver.elf.text` are parsed by an embedded `jsoncpp` library where `Json::Reader::readObject` (`0x033e3ad8`) and `Json::Reader::readArray` (`0x033e3dc0`) recursively call `Json::Reader::readValue` (`0x033e329c`) with no depth cap. Sending ~1,024 nested arrays (`[[[...]]]`) overflows the parser thread stack and hangs Redfish/HTTPS.
+Per the [runZero advisory for CVE-2026-65209](https://www.runzero.com/advisories/hpe-ilo-redfish-nested-json-dos-cve-2026-65209/), Redfish requests in `.restserver.elf.text` are parsed by an embedded `jsoncpp` library where `Json::Reader::readObject` (`0x033e3ad8`) and `Json::Reader::readArray` (`0x033e3dc0`) recursively call `Json::Reader::readValue` (`0x033e329c`) with no depth cap. Sending ~1,024 nested arrays (`[[[...]]]`) overflows the parser thread stack and hangs Redfish/HTTPS.
 
 #### Attempt 1: Why the `.data` Code Cave Failed on Hardware
 
-Because `readObject` and `readArray` have no inline space for a depth counter, my initial design placed a small trampoline inside zero-padded `.restserver.elf.data` with a static counter. Offline tests passed. On real hardware, the BMC booted, IPMI answered, and **every Redfish request timed out**.
+Because `readObject` and `readArray` have no inline space for a depth counter, my initial patch placed a small trampoline inside zero-padded `.restserver.elf.data` with a static counter. Offline tests passed. On real hardware, the BMC booted, IPMI answered, and **every Redfish request timed out**.
 
-That immediate failure proved an important runtime property of GreenHills Integrity on iLO 4: **`.restserver.elf.data` is mapped strictly `RW-` (`W^X` enforced)**. Branching into `.data` faulted the `restserver` task on the first JSON request. We rolled back cleanly and went back to the disassembly.
+That immediate failure proved an important runtime property of GreenHills Integrity on iLO 4: **`.restserver.elf.data` is mapped strictly `RW-` (`W^X` enforced)**. Branching into `.data` faulted the `restserver` task on the first JSON request. We rolled back cleanly and went back to Ghidra.
 
 #### Attempt 2: Zero-State, `W^X`-Safe Guard Inside `.text` (3 Sites)
 
@@ -280,7 +282,7 @@ This design is strictly `R-X` (`W^X`-safe), thread-safe (per-instance `this->nod
 
 ## 3. Boot-Chain Bypasses and the `flash_ilo4 --direct` Bitmask Bug
 
-To boot the lab-patched image while keeping runtime TLS, SSH host keys, Redfish/IPMI authentication, password hashing, and host secure boot completely untouched, only **4 SHA-512 comparison branches** are patched:
+To boot the lab-patched image while keeping runtime TLS, SSH host keys, Redfish/IPMI authentication, password hashing, and host secure boot completely untouched, only **4 SHA-512 comparison branches** are patched (following the minimal boot-chain pattern documented in [`ilo4_toolbox`](https://github.com/airbus-seclab/ilo4_toolbox), re-derived for v2.82):
 
 - **Bootloader (`bootloader.bin`, `0x38bc`):** `40 00 00 1a` (`bne`) -> `00 00 a0 e1` (`NOP`). The earlier RSA-4096 decrypt at `0x3814` stays untouched because `SIGN_PARAMS` and the 512-byte signature remain intact.
 - **Main and Recovery Kernels (`0x1fbb0` in `gkimg`):** `04 00 00 0a` (`beq`) -> `04 00 00 ea` (`b`).
@@ -317,7 +319,7 @@ With those guardrails in place (exact `0x1001b16` size and SHA-256 verification 
 
 ## 4. Hardware Verification, `S1 = Off` Cold Boot, and Rollback Proof
 
-Validation ran through a strict staged ladder on physical ProLiant Gen8 hardware:
+Validation ran through a strict staged ladder on physical ProLiant Gen8 hardware using [`oobscan`](https://github.com/runZeroInc/oobscan) and dedicated JSON/Redfish checks:
 
 1. **Official direct-flash baseline:** Rewrote official `2.82` via `--direct` and verified network settings, accounts, and Event Log continuity survived intact.
 2. **Full rollback proof:** Rolled back from patched firmware to official `2.82`, confirmed all baseline `oobscan` vulnerabilities returned (`CRITICAL` RAKP-none bypass and `HIGH` SSH overflow), then re-flashed and confirmed zero findings returned.
@@ -344,3 +346,18 @@ Validation ran through a strict staged ladder on physical ProLiant Gen8 hardware
 3. **Disassemble the vendor flasher before running it.** Five minutes in Ghidra on `flash_ilo4 --direct` exposed the `file_size & 0x7fffff` bitmask trap that explains why trimmed images wipe both kernels.
 4. **Automate live-PCI rollback before flashing.** Keeping the host alive during direct SPI updates turns a bad experimental build into a 3-minute recovery instead of a chassis visit.
 5. **Treat `S1 = Off` cold boot as the real finish line.** A BMC patch only counts once the Security Override switch is back off, full AC power has cycled, and negative authentication checks are rejected on every management interface.
+
+---
+
+## 6. References and Acknowledgments
+
+- **HD Moore & runZero Research** (original vulnerability discovery and disclosure): [Lights Out: The server in your server, exposed and disclosed](https://www.runzero.com/blog/lights-out-exposed/)
+- **runZero Advisories:**
+  - [CVE-2026-65206: HPE iLO RMCP+ Type Confusion](https://www.runzero.com/advisories/hpe-ilo-type-confusion-cve-2026-65206/)
+  - [CVE-2026-65205: HPE iLO IPMI Session Injection](https://www.runzero.com/advisories/hpe-ilo-ipmi-session-injection-cve-2026-65205/)
+  - [CVE-2026-65204: HPE iLO Pre-Auth SSH Overflow](https://www.runzero.com/advisories/hpe-ilo-preauth-overflow-ssh-cve-2026-65204/)
+  - [CVE-2026-65207: HPE iLO Truncated JSON Unicode Escape DoS](https://www.runzero.com/advisories/hpe-ilo-truncated-json-unicode-escape-dos-cve-2026-65207/)
+  - [CVE-2026-65209: HPE iLO Redfish Nested JSON DoS](https://www.runzero.com/advisories/hpe-ilo-redfish-nested-json-dos-cve-2026-65209/)
+- **Validation Tool:** [runZeroInc/oobscan](https://github.com/runZeroInc/oobscan)
+- **Prior iLO 4 Firmware Research:** Airbus SecLab, [airbus-seclab/ilo4_toolbox](https://github.com/airbus-seclab/ilo4_toolbox)
+- **Reverse Engineering Suite:** NSA [Ghidra](https://github.com/NationalSecurityAgency/ghidra)
