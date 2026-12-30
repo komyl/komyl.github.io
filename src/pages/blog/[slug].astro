@@ -120,4 +120,81 @@ const { Content } = await post.render();
     .prose :global(.toc ul) {
         padding-left: calc(var(--spacing-unit) * 2);
     }
+    .prose :global(h4) {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-top: 1.75rem;
+        margin-bottom: 0.75rem;
+    }
+    .prose :global(ul),
+    .prose :global(ol) {
+        padding-left: 1.6rem;
+        margin-bottom: 1.5rem;
+    }
+    .prose :global(li) {
+        margin-bottom: 0.55rem;
+    }
+    .prose :global(hr) {
+        border: none;
+        border-top: 1px solid var(--glass-border);
+        margin: calc(var(--spacing-unit) * 4) 0;
+    }
+    .prose :global(blockquote) {
+        margin: 1.5rem 0 1.75rem;
+        padding: 1rem 1.25rem;
+        border-left: 3px solid var(--color-secondary);
+        background-color: rgba(10, 132, 255, 0.08);
+        border-radius: 0 10px 10px 0;
+    }
+    .prose :global(blockquote p) {
+        margin-bottom: 0;
+        font-size: 1rem;
+    }
+    .prose :global(pre) {
+        padding: 1.1rem 1.25rem;
+        margin: 1.25rem 0 1.75rem;
+        border-radius: 12px;
+        border: 1px solid var(--glass-border);
+        overflow-x: auto;
+        font-size: 0.88rem;
+        line-height: 1.6;
+    }
+    .prose :global(pre code) {
+        background: none;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        font-size: inherit;
+    }
+    .prose :global(:not(pre) > code) {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.88em;
+        padding: 0.14rem 0.42rem;
+        border-radius: 6px;
+        background-color: var(--glass-border);
+    }
+    .prose :global(table) {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.5rem 0 1.85rem;
+        font-size: 0.92rem;
+        display: block;
+        overflow-x: auto;
+    }
+    .prose :global(th),
+    .prose :global(td) {
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid var(--glass-border);
+        text-align: left;
+        vertical-align: top;
+    }
+    .prose :global(th) {
+        font-weight: 600;
+        background-color: var(--glass-background);
+        border-bottom: 2px solid var(--glass-border);
+        white-space: nowrap;
+    }
+    .prose :global(tbody tr:hover) {
+        background-color: rgba(128, 128, 128, 0.06);
+    }
 </style>

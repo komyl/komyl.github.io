@@ -21,7 +21,7 @@ seo_checklist:
   word_count: true
   subheadings_used: true
 ---
-*By Komail Kalhorinia*
+*By Komeyl Kalhorinia*
 
 Out-of-band management controllers sit beneath the operating system, own the host's power rails and virtual media, and stay reachable on the management network even when the server is powered off. When a critical vulnerability hits an end-of-life Baseboard Management Controller (BMC) whose vendor only ships fixes for newer generations, defenders face an unpleasant choice: retire working hardware immediately, rely solely on network segmentation, or reverse-engineer the firmware and patch the binary themselves.
 
@@ -55,7 +55,7 @@ File Offset    SPI Offset    Size        Component
 0x0ef1b16      0xef0000      ~512 KiB    Main RTOS Kernel (hdr + LZSS)
 0x0f71b16      0xf70000      ~512 KiB    Recovery RTOS Kernel (hdr + LZSS)
 0x0ff1b16      0xff0000      0x010000    ARM Bootloader (HIVECS 0xffff0000)
-  0x10016d2      0xfffbbc    0x000404    SIGN_PARAMS (RSA-4096 pubkey, e=65537)
+0x10016d2      0xfffbbc      0x000404    SIGN_PARAMS (RSA-4096 pubkey, e=65537)
 ```
 
 Inside the SPI image, the bootloader, both kernels, and the firmware update manager (`fum`) verify component digests using **RSA-4096 / SHA-512**. Inspecting `SIGN_PARAMS` at SPI `0xfffbbc` confirms the structure directly: a little-endian bit-length word `0x00001000` (`4096` bits), a `512`-byte modulus, and a `512`-byte public exponent ending in `0x00010001` (`65537`). Each internal component header carries a `512`-byte RSA-4096 signature at offset `+0x40`.
@@ -107,7 +107,7 @@ Incoming Slot 0 record:  type=0x02 (Confidentiality), len=8, algo=0x00 (None)
 
 Here is the vulnerable instruction sequence at `0x1ef459c` (file offset `0x9cebc0`):
 
-```armasm
+```asm
 ; .bmc.elf.text @ 0x1ef459c (BEFORE)
 ; r0 = declared payload type [r5], sl = positional slot index (0..2)
 0x1ef459c: 00 00 50 e3   cmp     r0, #0
@@ -123,7 +123,7 @@ Because `cmp r0, #0` only guards records that *claim* to be type `0x00`, putting
 
 Replacing the five instructions at `0x1ef459c` binds every record's declared type (`r0`) strictly to its positional slot (`sl`):
 
-```armasm
+```asm
 ; .bmc.elf.text @ 0x1ef459c (AFTER)
 0x1ef459c: 0a 00 50 e1   cmp     r0, sl          ; require type == slot
 0x1ef45a0: 00 00 00 1a   bne     0x1ef45a8       ; mismatch -> reject
@@ -163,7 +163,7 @@ Even after an RMCP+ session negotiates HMAC-SHA1-96 integrity and AES-CBC-128 co
 
 At `0x1ef29e8` (file offset `0x9cd00c`), the session structure pointer sits in `ip` with negotiated integrity algorithm at `[ip, #1]` and confidentiality algorithm at `[ip, #2]`. Six instructions fit in place to enforce the negotiated suite:
 
-```armasm
+```asm
 ; .bmc.elf.text @ 0x1ef29e8 (AFTER, inside ipmitrk_input)
 0x1ef29e8: 01 10 dc e5   ldrb    r1, [ip, #1]    ; negotiated integrity
 0x1ef29ec: 02 20 dc e5   ldrb    r2, [ip, #2]    ; negotiated conf
@@ -181,7 +181,7 @@ On hardware, authenticated IPMI with `--proto negotiated` (`CIPHER=3`, `PROTO=in
 
 In `.ssh.elf.text`, the pre-authentication SSH transport packet processor checks the incoming packet length `r5` before copying into a fixed buffer:
 
-```armasm
+```asm
 ; .ssh.elf.text @ 0x03921748 (file 0x14be9b4)
 0x03921748: 04 00 85 e2   add     r0, r5, #4
 0x0392174c: 02 0b 50 e3   cmp     r0, #0x800
@@ -238,7 +238,7 @@ Re-reading `Json::Reader` in `.restserver.elf.text` turned up two clean properti
 
 A 20-byte tail-branching guard fits cleanly inside `0x033e5694`:
 
-```armasm
+```asm
 ; .restserver.elf.text @ 0x033e5694 (file 0x129a5e8, R-X)
 ; r0 = Json::Reader* (this)
 0x033e5694: 10 10 90 e5   ldr     r1, [r0, #0x10] ; nodes_.size()
