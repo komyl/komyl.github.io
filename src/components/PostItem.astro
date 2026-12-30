@@ -1,0 +1,59 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, readingTime, postUrl } from '../lib/content';
+
+interface Props {
+	post: CollectionEntry<'blog'>;
+	index?: number;
+	showYear?: boolean;
+}
+const { post, index = 0 } = Astro.props;
+const { title, description, pubDate, tags } = post.data;
+---
+<li class="post reveal" style={`--i:${index}`}>
+	<a href={postUrl(post)} class="row">
+		<time class="date mono" datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+		<div class="body">
+			<h3 class="title">{title}</h3>
+			<p class="desc">{description}</p>
+			<div class="meta">
+				<span class="mono">{readingTime(post.body)} min read</span>
+				{tags.slice(0, 3).map((t) => <span class="mono">#{t}</span>)}
+			</div>
+		</div>
+	</a>
+</li>
+
+<style>
+	.post { list-style: none; border-top: 1px solid var(--border); }
+	.post:last-child { border-bottom: 1px solid var(--border); }
+	.row {
+		display: grid;
+		grid-template-columns: 140px 1fr;
+		gap: 1.5rem;
+		padding: 1.6rem 0.25rem;
+		transition: background-color 0.25s var(--ease);
+	}
+	.date { font-size: 0.8rem; color: var(--text-muted); padding-top: 0.3rem; }
+	.title {
+		font-size: 1.15rem;
+		letter-spacing: -0.02em;
+		line-height: 1.35;
+		transition: color 0.2s var(--ease);
+	}
+	.row:hover .title { color: var(--accent); }
+	.desc {
+		margin-top: 0.45rem;
+		color: var(--text-secondary);
+		font-size: 0.95rem;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.meta { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.75rem; font-size: 0.74rem; color: var(--text-muted); }
+	@media (max-width: 640px) {
+		.row { grid-template-columns: 1fr; gap: 0.4rem; }
+	}
+</style>

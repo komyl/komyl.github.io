@@ -1,11 +1,11 @@
 {
-  "name": "Komeyl Kalhorinia Blog",
-  "short_name": "KomeylBlog",
-  "start_url": ".",
+  "name": "Komeyl Kalhorinia",
+  "short_name": "komyl.com",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#1a1a1a",
-  "description": "Personal website and blog of Komeyl Kalhorinia",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
+  "description": "Komeyl Kalhorinia — Network & Infrastructure Engineer and Security Researcher.",
   "icons": [
     {
       "src": "/favicon.svg",

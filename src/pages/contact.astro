@@ -1,126 +1,127 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import { SITE, SOCIALS } from '../data/site';
 
-const myEmail = "komylfa@gmail.com";
-const linktreeUrl = "https://linktr.ee/komylf";
+const channels = [
+	{ label: 'GitHub', handle: '@komyl', href: SOCIALS.github, icon: 'github' as const, note: 'Code, tools and patches' },
+	{ label: 'X / Twitter', handle: '@Komylfa', href: SOCIALS.x, icon: 'x' as const, note: 'Short updates' },
+	{ label: 'Linktree', handle: 'linktr.ee/komylf', href: SOCIALS.linktree, icon: 'linktree' as const, note: 'Everything else' },
+];
 ---
-<Layout title="Contact Me" description="The best way to get in touch.">
-    <div class="contact-container">
-        
-        <div class="card">
-            <div class="content">
-                <h1>Get in Touch</h1>
-                <p class="subtitle">
-                    The best and most reliable way to reach me is through email. I check my inbox regularly and will get back to you as soon as possible.
-                </p>
+<Layout title="Contact" description="Get in touch with Komeyl Kalhorinia for engineering roles, consulting or security research.">
+	<div class="container container--narrow">
+		<header class="page-header">
+			<p class="eyebrow">Contact</p>
+			<h1 class="page-title">Let's talk.</h1>
+			<p class="lede">
+				Engineering roles, network or infrastructure consulting, security research or responsible disclosure —
+				email is the most reliable way to reach me. I usually reply within a couple of days.
+			</p>
+		</header>
 
-                <a href={`mailto:${myEmail}`} class="email-box">
-                    <div class="email-box-inner">
-                        {myEmail}
-                    </div>
-                </a>
-            </div>
-        </div>
+		<div class="email card">
+			<div>
+				<p class="eyebrow">Email</p>
+				<a href={`mailto:${SITE.email}`} class="address">{SITE.email}</a>
+			</div>
+			<div class="email-actions">
+				<button type="button" class="btn" id="copy-email" data-copy={SITE.email}>
+					<Icon name="copy" class="i-copy" /><Icon name="check" class="i-check" />
+					<span data-label>Copy</span>
+				</button>
+				<a href={`mailto:${SITE.email}`} class="btn btn--primary"><Icon name="mail" /> Write</a>
+			</div>
+		</div>
 
-        <div class="card">
-            <div class="content">
-                <h2>Other Platforms</h2>
-                 <p class="subtitle-small">For all other social media links and platforms, please visit my Linktree page.</p>
-                <a href={linktreeUrl} target="_blank" rel="noopener noreferrer" class="linktree-button">
-                    View My Linktree Profile
-                </a>
-            </div>
-        </div>
-
-    </div>
+		<ul class="channels">
+			{channels.map((c) => (
+				<li>
+					<a href={c.href} target="_blank" rel="noopener noreferrer" class="channel">
+						<span class="c-icon"><Icon name={c.icon} size={18} /></span>
+						<span class="c-body">
+							<span class="c-label">{c.label}</span>
+							<span class="c-note">{c.note}</span>
+						</span>
+						<span class="c-handle mono">{c.handle}</span>
+						<Icon name="arrow-up-right" class="c-arrow" />
+					</a>
+				</li>
+			))}
+		</ul>
+	</div>
 </Layout>
 
+<script>
+	const btn = document.getElementById('copy-email');
+	btn?.addEventListener('click', async () => {
+		try {
+			await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+			btn.classList.add('copied');
+			btn.querySelector('[data-label]')!.textContent = 'Copied';
+			setTimeout(() => {
+				btn.classList.remove('copied');
+				btn.querySelector('[data-label]')!.textContent = 'Copy';
+			}, 1800);
+		} catch {}
+	});
+</script>
+
 <style>
-    .contact-container {
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--spacing-unit) * 4);
-        padding-top: calc(var(--spacing-unit) * 5);
-        padding-bottom: calc(var(--spacing-unit) * 5);
-    }
-    .card {
-        background-color: var(--glass-background);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid var(--glass-border);
-        border-radius: var(--border-radius-large);
-        padding: calc(var(--spacing-unit) * 5);
-    }
-    .content {
-        max-width: 600px;
-        margin: 0 auto;
-        text-align: center;
-    }
-    h1 {
-        font-size: 3rem;
-        font-weight: 700;
-        margin-bottom: var(--spacing-unit);
-        color: var(--color-text);
-    }
-    h2 {
-        font-size: 1.8rem;
-        font-weight: 600;
-        margin-bottom: var(--spacing-unit);
-        color: var(--color-text);
-    }
-    .subtitle {
-        font-size: 1.2rem;
-        color: var(--color-text-muted);
-        line-height: 1.6;
-        margin-bottom: calc(var(--spacing-unit) * 5);
-    }
-    .subtitle-small {
-        font-size: 1rem;
-        color: var(--color-text-muted);
-        line-height: 1.6;
-        margin-bottom: calc(var(--spacing-unit) * 3);
-    }
+	.email {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+		flex-wrap: wrap;
+		padding: clamp(1.5rem, 4vw, 2rem);
+	}
+	.address {
+		display: inline-block;
+		margin-top: 0.4rem;
+		font-size: clamp(1.2rem, 3vw, 1.6rem);
+		font-weight: 600;
+		letter-spacing: -0.025em;
+		transition: color 0.2s var(--ease);
+		overflow-wrap: anywhere;
+	}
+	.address:hover { color: var(--accent); }
+	.email-actions { display: flex; gap: 0.6rem; }
+	#copy-email :global(.i-check) { display: none; }
+	#copy-email.copied :global(.i-check) { display: block; color: var(--accent); }
+	#copy-email.copied :global(.i-copy) { display: none; }
 
-    /* --- RGB Animated Border Box --- */
-    @keyframes rotate-hue {
-        to { filter: hue-rotate(360deg); }
-    }
-    .email-box {
-        display: inline-block;
-        text-decoration: none;
-        padding: 4px; /* The thickness of the border */
-        border-radius: 14px; /* Slightly smaller than the inner box */
-        background: conic-gradient(from 90deg at 50% 50%, #5B21B6, #9D27B0, #D946EF, #F472B6, #F9A8D4, #FDE047, #A3E635, #4ADE80, #34D399, #2DD4BF, #22D3EE, #38BDF8, #60A5FA, #818CF8, #A78BFA, #C084FC, #E879F9, #F472B6, #FB7185, #FCA5A5, #FDBA74, #FDE047, #BEF264, #86EFAC, #6EE7B7, #5EEAD4, #67E8F9, #7DD3FC, #93C5FD, #A5B4FC, #B18CF8, #C4B5FD, #D8B4FE, #F0ABFC, #F599D1, #FDA4AF, #FDBA74, #FCD34D);
-        animation: rotate-hue 5s linear infinite;
-    }
-    .email-box-inner {
-        background-color: var(--color-background);
-        color: var(--color-text);
-        font-weight: 600;
-        padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 4);
-        border-radius: 12px;
-        transition: background-color 0.2s;
-    }
-    .email-box:hover .email-box-inner {
-        background-color: transparent;
-        color: black;
-    }
-
-    /* --- Linktree Button --- */
-    .linktree-button {
-        display: inline-block;
-        padding: 12px 24px;
-        border-radius: 12px;
-        text-decoration: none;
-        font-weight: 600;
-        color: var(--color-text);
-        border: 1px solid var(--glass-border);
-        background-color: var(--glass-background);
-        transition: all 0.2s ease;
-    }
-    .linktree-button:hover {
-        transform: scale(1.05);
-        border-color: var(--color-primary);
-        color: var(--color-primary);
-    }
+	.channels { list-style: none; padding: 0; margin-top: 2.5rem; }
+	.channels li { border-top: 1px solid var(--border); }
+	.channels li:last-child { border-bottom: 1px solid var(--border); }
+	.channel {
+		display: grid;
+		grid-template-columns: auto 1fr auto auto;
+		align-items: center;
+		gap: 1rem;
+		padding: 1.15rem 0.25rem;
+	}
+	.c-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--radius);
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--text-secondary);
+		transition: color 0.2s var(--ease);
+	}
+	.c-body { display: grid; }
+	.c-label { font-weight: 500; }
+	.c-note { font-size: 0.85rem; color: var(--text-muted); }
+	.c-handle { font-size: 0.8rem; color: var(--text-muted); }
+	.channel :global(.c-arrow) { color: var(--text-muted); transition: transform 0.25s var(--ease), color 0.2s var(--ease); }
+	.channel:hover .c-icon, .channel:hover :global(.c-arrow) { color: var(--text); }
+	.channel:hover :global(.c-arrow) { transform: translate(2px, -2px); }
+	@media (max-width: 560px) {
+		.c-handle { display: none; }
+		.channel { grid-template-columns: auto 1fr auto; }
+		.email-actions, .email-actions .btn { width: 100%; flex: 1; }
+	}
 </style>

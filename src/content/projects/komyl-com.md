@@ -1,14 +1,13 @@
 ---
 name: komyl.com
+summary: "This website: a static, content-driven portfolio and blog built with Astro."
 category: Personal & Academic
 status: active
 technologies:
   - astro
   - typescript
-  - javascript
-  - html
-  - css
 url: https://github.com/komyl/komyl.github.io
 duration: 1 Week(s)
+featured: false
+order: 9
 ---
-h﻿ello

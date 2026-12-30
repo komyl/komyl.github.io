@@ -1,100 +1,94 @@
 ---
+import Icon from './Icon.astro';
+
 interface Props {
-    label: string;
-    value?: string;
+	label: string;
+	value: string;
 }
 const { label, value } = Astro.props;
 ---
-<div class="copy-field">
-    <div class="label">{label}</div>
-    {value && <div class="value" data-value-holder>{value}</div>}
-    
-    {value && (
-        <button class="copy-button" data-copy-value={value} title="Copy to clipboard">
-            <svg class="icon-copy" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            <svg class="icon-check" style="display:none;" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-        </button>
-    )}
+<div class="copy-row">
+	<span class="label mono">{label}</span>
+	<code class="value mono" title={value}>{value}</code>
+	<button
+		type="button"
+		class="copy-btn"
+		data-copy-value={value}
+		aria-label={`Copy ${label}`}
+		title="Copy to clipboard"
+	>
+		<Icon name="copy" size={15} class="icon-copy" />
+		<Icon name="check" size={15} class="icon-check" />
+	</button>
 </div>
 
 <script>
-    function checkOverflows() {
-        const valueElements = document.querySelectorAll('[data-value-holder]');
-        valueElements.forEach(el => {
-            const element = el as HTMLElement;
-            const isOverflowing = element.scrollWidth > element.clientWidth;
-            element.parentElement?.classList.toggle('is-overflowing', isOverflowing);
-        });
-    }
-
-    // Run check on initial page load, on page transitions, and on window resize
-    document.addEventListener('astro:load', checkOverflows);
-    window.addEventListener('resize', checkOverflows);
-    document.querySelectorAll('.copy-button').forEach(buttonEl => {
-        const button = buttonEl as HTMLElement;
-        button.addEventListener('click', () => {
-            const valueToCopy = button.dataset.copyValue;
-            if (!valueToCopy) return;
-            navigator.clipboard.writeText(valueToCopy).then(() => {
-                const copyIcon = button.querySelector('.icon-copy') as HTMLElement | null;
-                const checkIcon = button.querySelector('.icon-check') as HTMLElement | null;
-                if (copyIcon && checkIcon) {
-                    copyIcon.style.display = 'none';
-                    checkIcon.style.display = 'inline-block';
-                    setTimeout(() => {
-                        copyIcon.style.display = 'inline-block';
-                        checkIcon.style.display = 'none';
-                    }, 2000);
-                }
-            });
-        });
-    });
+	function initCopyButtons() {
+		document.querySelectorAll<HTMLButtonElement>('.copy-btn[data-copy-value]').forEach((btn) => {
+			if (btn.dataset.bound) return;
+			btn.dataset.bound = '1';
+			btn.addEventListener('click', async () => {
+				const value = btn.dataset.copyValue ?? '';
+				try {
+					await navigator.clipboard.writeText(value);
+					btn.classList.add('copied');
+					setTimeout(() => btn.classList.remove('copied'), 1600);
+				} catch {}
+			});
+		});
+	}
+	initCopyButtons();
+	document.addEventListener('astro:after-swap', initCopyButtons);
 </script>
 
 <style>
-.copy-field {
-    display: flex;
-    align-items: center;
-    background-color: var(--glass-border);
-    border-radius: var(--spacing-unit);
-    padding: var(--spacing-unit);
-    margin-bottom: var(--spacing-unit);
-    font-family: monospace;
-    overflow: hidden;
-    width: 100%;
-}
-.label {
-    font-weight: 600;
-    padding-right: calc(var(--spacing-unit) * 1.5);
-    color: var(--color-text-muted);
-    white-space: nowrap;
-}
-.value {
-    flex-grow: 1;
-    color: var(--color-text);
-    /* By default, wrapping is allowed and overflow is visible */
-    overflow-x: auto;
-    white-space: normal;
-    word-break: break-all; /* Allow breaking long strings */
-}
-.value.truncate {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.copy-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    padding: var(--spacing-unit);
-    border-radius: var(--spacing-unit);
-    transition: background-color 0.2s ease, color 0.2s ease;
-    margin-left: var(--spacing-unit);
-    flex-shrink: 0;
-}
-.copy-button:hover {
-    background-color: var(--glass-background);
-    color: var(--color-text);
-}
+	.copy-row {
+		display: grid;
+		grid-template-columns: minmax(72px, 110px) minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.7rem 0.9rem;
+		border-radius: var(--radius);
+		background: var(--bg-elevated);
+		border: 1px solid var(--border);
+		transition: border-color 0.2s var(--ease);
+	}
+	.copy-row:hover { border-color: var(--border-strong); }
+	.label {
+		font-size: 0.76rem;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+	}
+	.value {
+		font-size: 0.84rem;
+		color: var(--text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		user-select: all;
+	}
+	.copy-btn {
+		display: inline-grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--text-secondary);
+		cursor: pointer;
+		transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+	}
+	.copy-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+	.copy-btn :global(.icon-check) { display: none; }
+	.copy-btn.copied { border-color: var(--accent); color: var(--accent); }
+	.copy-btn.copied :global(.icon-copy) { display: none; }
+	.copy-btn.copied :global(.icon-check) { display: block; }
+
+	@media (max-width: 560px) {
+		.copy-row { grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; }
+		.label { grid-column: 1 / -1; }
+	}
 </style>

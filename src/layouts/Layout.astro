@@ -1,147 +1,100 @@
 ---
+import '../styles/global.css';
 import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../data/site';
+
 interface Props {
-	title: string;
-	description: string;
+	title?: string;
+	description?: string;
+	type?: 'website' | 'article';
+	publishedTime?: Date;
+	noindex?: boolean;
 }
-const { title, description } = Astro.props;
-const currentYear = new Date().getFullYear();
+
+const { title, description = SITE.description, type = 'website', publishedTime, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
+const ogImage = new URL('/og.png', Astro.site ?? SITE.url).href;
 ---
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" data-theme="dark">
 	<head>
 		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{fullTitle}</title>
 		<meta name="description" content={description} />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="canonical" href={canonical} />
+		{noindex && <meta name="robots" content="noindex" />}
+		<meta name="author" content={SITE.name} />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
-		<meta property="og:type" content="article" />
-		<meta property="og:title" content={title} />
+
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="manifest" href="/manifest.json" />
+		<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Writing`} href="/rss.xml" />
+		<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+
+		<meta property="og:type" content={type} />
+		<meta property="og:site_name" content={SITE.name} />
+		<meta property="og:title" content={title ?? SITE.name} />
 		<meta property="og:description" content={description} />
-		<meta name="twitter:card" content="summary" />
-		<meta name="twitter:title" content={title} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={ogImage} />
+		{publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@Komylfa" />
+		<meta name="twitter:title" content={title ?? SITE.name} />
 		<meta name="twitter:description" content={description} />
-		<link rel="manifest" href="/manifest.json">
-		<meta name="theme-color" content="#1a1a1a">
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-		<script defer src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+		<meta name="twitter:image" content={ogImage} />
+
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
 		<script is:inline>
-			const THEME_KEY = 'theme-preference';
-			
-			const getThemePreference = () => {
-				if (typeof localStorage !== 'undefined' && localStorage.getItem(THEME_KEY)) {
-					return localStorage.getItem(THEME_KEY);
-				}
-				return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-			};
-
-			const isLight = getThemePreference() === 'light';
-			document.documentElement.classList[isLight ? 'add' : 'remove']('light-theme');
-
-			const setupThemeToggle = () => {
-				const buttons = document.querySelectorAll('.theme-toggle-button');
-				buttons.forEach((btn) => {
-					btn.addEventListener('click', () => {
-						// Toggle the theme
-						let newTheme = document.documentElement.classList.contains('light-theme') ? 'dark' : 'light';
-						// Store the user's explicit choice
-						localStorage.setItem(THEME_KEY, newTheme);
-						// Apply the new theme
-						document.documentElement.classList.toggle('light-theme', newTheme === 'light');
+			// Apply the saved / preferred theme before first paint to avoid a flash.
+			(function () {
+				var saved = null;
+				try { saved = localStorage.getItem('theme'); } catch (e) {}
+				var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+				document.documentElement.setAttribute('data-theme', theme);
+			})();
+			// Netlify Identity is only needed for CMS invite / password-recovery links.
+			if (/(invite|recovery|confirmation|email_change)_token=/.test(location.hash)) {
+				var s = document.createElement('script');
+				s.src = 'https://identity.netlify.com/v1/netlify-identity-widget.js';
+				s.onload = function () {
+					window.netlifyIdentity.on('init', function (user) {
+						if (!user) window.netlifyIdentity.on('login', function () { location.href = '/admin/'; });
 					});
-				});
-			};
-
-			// Run setup on initial page load after DOM is ready
-			document.addEventListener('DOMContentLoaded', setupThemeToggle);
-			// Run setup on subsequent page navigations in Astro
-			document.addEventListener('astro:after-swap', setupThemeToggle);
+				};
+				document.head.appendChild(s);
+			}
 		</script>
-		</head>
+		<slot name="head" />
+	</head>
 	<body>
+		<a class="skip-link" href="#main">Skip to content</a>
 		<Header />
-		<main>
+		<main id="main">
 			<slot />
 		</main>
-		<footer>
-			<p>&copy; {currentYear} Komeyl Kalhorinia. All rights reserved.</p>
-		</footer>
+		<Footer />
 	</body>
 </html>
 
-<style is:global>
-	/* Universal Reset & Box Sizing for layout consistency */
-	*,
-	*::before,
-	*::after {
-		box-sizing: border-box;
-		margin: 0;
-		padding: 0;
+<style>
+	.skip-link {
+		position: absolute;
+		left: 1rem;
+		top: -100px;
+		z-index: 100;
+		padding: 0.6rem 1rem;
+		border-radius: var(--radius);
+		background: var(--text);
+		color: var(--bg);
+		font-weight: 500;
 	}
-
-	:root {
-		/* Design Tokens based on HIG */
-		--spacing-unit: 8px;
-		--border-radius-large: 24px;
-		--font-family-body: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-		--color-primary: #aE50f5; /* Accessible Purple */
-		--color-secondary: #0a84ff; /* Apple-like Blue */
-		--color-warning-bg: rgba(255, 204, 0, 0.15);
-		--color-warning-text: #ffcc00; /* Apple Yellow */
-
-		/* Dark Theme (Default) */
-		--color-background: #101010;
-		--color-text: rgba(255, 255, 255, 0.9);
-		--color-text-muted: rgba(235, 235, 245, 0.6);
-		--glass-background: rgba(40, 40, 40, 0.5);
-		--glass-border: rgba(255, 255, 255, 0.1);
-	}
-
-	html.light-theme {
-		/* Light Theme */
-		--color-background: #f2f2f7; 
-		--color-text: rgba(0, 0, 0, 0.85); 
-		--color-text-muted: rgba(60, 60, 67, 0.65); 
-		--glass-background: #ffffff; 
-		--glass-border: rgba(0, 0, 0, 0.1); 
-		--color-warning-bg: rgba(255, 149, 0, 0.15);
-		--color-warning-text: #d08307; /* A darker, readable yellow for light bg */
-	}
-
-	html {
-		font-family: var(--font-family-body);
-		background-color: var(--color-background);
-		color: var(--color-text);
-		scroll-behavior: smooth;
-		transition: color 0.3s, background-color 0.3s;
-	}
-
-	body {
-		display: flex;
-		flex-direction: column;
-		min-height: 100vh;
-	}
-	
-	main {
-		flex-grow: 1;
-        width: 100%;
-        max-width: 1200px;
-        margin-left: auto;
-		margin-right: auto;
-        padding: calc(var(--spacing-unit) * 4) calc(var(--spacing-unit) * 2);
-	}
-
-	footer {
-		text-align: center;
-		padding: calc(var(--spacing-unit) * 4);
-		color: var(--color-text-muted);
-		font-size: 0.9rem;
-        width: 100%;
-        max-width: 1200px;
-        margin: 0 auto;
-	}
+	.skip-link:focus { top: 1rem; }
 </style>

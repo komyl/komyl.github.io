@@ -1,153 +1,253 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import { getCollection } from 'astro:content';
+import PostItem from '../components/PostItem.astro';
+import Icon from '../components/Icon.astro';
+import { getPosts, getProjects } from '../lib/content';
+import { SITE, SOCIALS } from '../data/site';
 
-// Fetch ALL projects from the "src/content/projects" folder.
-const allProjects = await getCollection('projects');
+const projects = await getProjects();
+const featured = (projects.filter((p) => p.data.featured).length ? projects.filter((p) => p.data.featured) : projects).slice(0, 3);
+const posts = (await getPosts()).slice(0, 3);
 
-// Filter the projects into their respective categories.
-const commercialProjects = allProjects.filter(
-    (project) => project.data.category === 'Commercial'
-);
-const academicProjects = allProjects.filter(
-    (project) => project.data.category === 'Personal & Academic'
-);
+const hops = [
+	{ host: 'edge', detail: 'routing · BGP · peering', ms: '0.41' },
+	{ host: 'core', detail: 'infrastructure · Linux', ms: '1.07' },
+	{ host: 'tooling', detail: 'automation · Go · Python', ms: '2.36' },
+	{ host: 'firmware', detail: 'reverse engineering · ARM', ms: '4.82' },
+	{ host: 'komyl', detail: 'security research', ms: '' },
+];
 
-// Fetch and sort blog posts using the correct field name: "pubDate"
-const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const focus = [
+	{
+		title: 'Network engineering',
+		body: 'Designing and operating routed networks — from edge and peering to the measurement tools operators need to see what their network is actually doing.',
+	},
+	{
+		title: 'Infrastructure',
+		body: 'Building reliable, observable systems on Linux and automating the boring parts, so infrastructure stays predictable as it grows.',
+	},
+	{
+		title: 'Security research',
+		body: 'Reverse engineering firmware and network-facing services, finding vulnerabilities, and shipping minimal, verifiable fixes — even when the vendor will not.',
+	},
+];
 ---
-<Layout title="Komeyl Kalhorinia | Home" description="KomeylBlog - Portfolio and blog.">
-	
-	<section class="project-section">
-		<h2>Commercial Projects</h2>
-		<div class="project-slider">
-			{commercialProjects.map(project => (
-				<ProjectCard 
-					name={project.data.name}
-					status={project.data.status}
-					technologies={project.data.technologies}
-					duration={project.data.duration}
-					url={project.data.url}
-				/>
-			))}
+<Layout>
+	<section class="hero container">
+		<div class="hero-copy">
+			<p class="eyebrow reveal" style="--i:0">Network · Infrastructure · Security</p>
+			<h1 class="hero-title reveal" style="--i:1">Komeyl Kalhorinia</h1>
+			<p class="lede reveal" style="--i:2">
+				Network &amp; infrastructure engineer and security researcher. I build and run networks,
+				write the tooling around them, and take apart the firmware underneath to make it safer.
+			</p>
+			<div class="cta reveal" style="--i:3">
+				<a href="/contact/" class="btn btn--primary">Get in touch <Icon name="arrow-right" /></a>
+				<a href={SOCIALS.github} class="btn" target="_blank" rel="noopener noreferrer"><Icon name="github" /> GitHub</a>
+			</div>
+		</div>
+
+		<div class="trace card reveal" style="--i:2" aria-label="Focus areas, shown as a traceroute">
+			<div class="trace-bar">
+				<span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+				<span class="mono">~/komyl</span>
+			</div>
+			<div class="trace-body mono">
+				<p class="cmd"><span class="prompt">$</span> traceroute komyl.com</p>
+				<ol class="hops">
+					{hops.map((h, i) => (
+						<li class="hop" style={`--d:${i}`}>
+							<span class="n">{i + 1}</span>
+							<span class="host">{h.host}</span>
+							<span class="detail">{h.detail}</span>
+							{h.ms ? <span class="ms">{h.ms} ms</span> : <span class="ok">✓ reached</span>}
+						</li>
+					))}
+				</ol>
+				<p class="cmd"><span class="prompt">$</span> <span class="cursor" aria-hidden="true"></span></p>
+			</div>
 		</div>
 	</section>
 
-	<section class="project-section">
-		<h2>Personal & Academic Projects</h2>
-		<div class="project-slider">
-			{academicProjects.map(project => (
-				<ProjectCard 
-					name={project.data.name}
-					status={project.data.status}
-					technologies={project.data.technologies}
-					duration={project.data.duration}
-					url={project.data.url}
-				/>
-			))}
+	<section class="section container" aria-labelledby="focus-title">
+		<div class="section-head">
+			<div>
+				<p class="eyebrow">What I do</p>
+				<h2 id="focus-title">Focus areas</h2>
+			</div>
 		</div>
-	</section>
-
-	<section class="blog-section">
-		<h2>Recent Posts</h2>
-		<ul class="post-list">
-			{posts.slice(0, 300).map((post) => ( // We show the 300 latest posts
-				<li class="post-item">
-					<a href={`/blog/${post.slug}/`}>
-						<h3 class="post-title">{post.data.title}</h3>
-						{post.data.description && (
-							<p class="post-description">{post.data.description}</p>
-						)}
-						<time datetime={post.data.pubDate.toISOString()}>
-							{new Date(post.data.pubDate).toLocaleDateString('en-us', {
-								year: 'numeric',
-								month: 'short',
-								day: 'numeric',
-							})}
-						</time>
-					</a>
+		<ol class="focus">
+			{focus.map((f, i) => (
+				<li class="focus-item">
+					<span class="focus-n mono">0{i + 1}</span>
+					<h3>{f.title}</h3>
+					<p>{f.body}</p>
 				</li>
 			))}
-		</ul>
+		</ol>
 	</section>
 
+	<section class="section container" aria-labelledby="work-title">
+		<div class="section-head">
+			<div>
+				<p class="eyebrow">Selected work</p>
+				<h2 id="work-title">Projects</h2>
+			</div>
+			<a href="/projects/" class="link">All projects <Icon name="arrow-right" /></a>
+		</div>
+		<div class="project-grid">
+			{featured.map((project, i) => <ProjectCard project={project} index={i} />)}
+		</div>
+	</section>
+
+	{posts.length > 0 && (
+		<section class="section container" aria-labelledby="writing-title">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Writing</p>
+					<h2 id="writing-title">Latest posts</h2>
+				</div>
+				<a href="/blog/" class="link">All posts <Icon name="arrow-right" /></a>
+			</div>
+			<ul class="posts">
+				{posts.map((post, i) => <PostItem post={post} index={i} />)}
+			</ul>
+		</section>
+	)}
+
+	<section class="container">
+		<div class="contact card">
+			<div>
+				<h2>Have a network to build or a system to secure?</h2>
+				<p>I'm open to engineering roles, consulting and research collaborations. Email is the fastest way to reach me.</p>
+			</div>
+			<a href={`mailto:${SITE.email}`} class="btn btn--primary"><Icon name="mail" /> {SITE.email}</a>
+		</div>
+	</section>
 </Layout>
 
 <style>
-	.project-section, .blog-section {
-		margin-bottom: calc(var(--spacing-unit) * 8);
-	}
-	.project-section h2, .blog-section h2 {
-		font-size: 2rem;
-		font-weight: 700;
-		margin-bottom: calc(var(--spacing-unit) * 3);
-		padding-bottom: calc(var(--spacing-unit) * 1.5);
-		border-bottom: 1px solid var(--glass-border);
-		display: inline-block;
-	}
-	
-	.project-slider {
+	.hero {
 		display: grid;
-		grid-auto-flow: column;
-		/* Each card has a minimum width but can grow */
-		grid-auto-columns: minmax(280px, 1fr);
-		gap: calc(var(--spacing-unit) * 2);
-		overflow-x: auto;
-		margin: 0;
-		padding: 4px; /* A little padding for card shadows */
-		padding-bottom: calc(var(--spacing-unit) * 2);
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none; /* For Firefox */
+		grid-template-columns: 1.1fr 1fr;
+		align-items: center;
+		gap: clamp(2rem, 5vw, 4rem);
+		padding-block: clamp(4rem, 11vw, 7.5rem) clamp(3.5rem, 8vw, 5.5rem);
 	}
-	.project-slider::-webkit-scrollbar {
-  		display: none; /* For Chrome, Safari, etc. */
+	.hero-copy { display: grid; gap: 1.4rem; }
+	.hero-title {
+		font-size: clamp(2.75rem, 6.4vw, 4.6rem);
+		font-weight: 600;
+		letter-spacing: -0.045em;
+		line-height: 0.98;
 	}
-	.project-slider > :global(.project-card) {
-		scroll-snap-align: start;
+	.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+
+	/* Traceroute panel */
+	.trace { overflow: hidden; }
+	.trace-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--border);
+		font-size: 0.75rem;
+		color: var(--text-muted);
+	}
+	.lights { display: inline-flex; gap: 6px; }
+	.lights i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); }
+	.trace-body {
+		padding: 1.25rem 1.35rem 1.4rem;
+		font-size: clamp(0.74rem, 1.05vw, 0.82rem);
+		line-height: 2.05;
+		color: var(--text-secondary);
+	}
+	.cmd { color: var(--text); }
+	.prompt { color: var(--accent); margin-right: 0.35rem; }
+	.hops { list-style: none; padding: 0.35rem 0; }
+	.hop {
+		display: grid;
+		grid-template-columns: 1.6em 5.5em 1fr auto;
+		gap: 0.75rem;
+		align-items: baseline;
+		white-space: nowrap;
+	}
+	.n { color: var(--text-muted); text-align: right; }
+	.host { color: var(--text); }
+	.detail { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+	.ms { color: var(--text-muted); }
+	.ok { color: var(--accent); }
+	@media (max-width: 420px) {
+		.hop { grid-template-columns: 1.2em 4.8em 1fr; }
+		.ms, .ok { display: none; }
+	}
+	.cursor {
+		display: inline-block;
+		width: 0.55em;
+		height: 1.1em;
+		vertical-align: -0.2em;
+		background: var(--accent);
+		animation: blink 1.1s steps(1) infinite;
+	}
+	@keyframes blink { 50% { opacity: 0; } }
+	@media (prefers-reduced-motion: no-preference) {
+		.hop { opacity: 0; animation: hop 0.4s var(--ease) forwards; animation-delay: calc(500ms + var(--d) * 260ms); }
+		@keyframes hop { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 	}
 
-	.post-list {
+	/* Focus */
+	.focus {
 		list-style: none;
 		padding: 0;
 		display: grid;
-		gap: calc(var(--spacing-unit) * 2);
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0;
+		border-top: 1px solid var(--border);
 	}
-	.post-item a {
-		background-color: var(--glass-background);
-		backdrop-filter: blur(20px);
-		-webkit-backdrop-filter: blur(20px);
-		border: 1px solid var(--glass-border);
-		border-radius: var(--border-radius-large);
-		display: block;
-		padding: calc(var(--spacing-unit) * 3);
-		text-decoration: none;
-		color: var(--color-text);
-		transition: transform 0.3s ease, box-shadow 0.3s ease;
+	.focus-item {
+		padding: 1.75rem 1.75rem 0.5rem 0;
+		display: grid;
+		gap: 0.6rem;
+		align-content: start;
 	}
-	.post-item a:hover {
-		transform: translateY(-5px);
-		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+	.focus-item + .focus-item { padding-left: 1.75rem; border-left: 1px solid var(--border); }
+	.focus-n { font-size: 0.75rem; color: var(--accent); }
+	.focus-item h3 { font-size: 1.1rem; letter-spacing: -0.015em; }
+	.focus-item p { color: var(--text-secondary); font-size: 0.95rem; }
+
+	.project-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
 	}
-	.post-title {
-		font-size: 1.5rem;
-        font-weight: 600;
-		margin: 0 0 var(--spacing-unit) 0;
-		color: var(--color-text);
-		transition: color 0.2s ease;
+	.posts { padding: 0; }
+
+	/* Contact band */
+	.contact {
+		margin-top: clamp(1rem, 4vw, 2rem);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2rem;
+		padding: clamp(1.75rem, 4vw, 2.75rem);
+		background:
+			radial-gradient(120% 140% at 100% 0%, var(--accent-soft), transparent 55%),
+			var(--surface);
 	}
-	.post-item a:hover .post-title {
-		color: var(--color-primary);
+	.contact h2 { font-size: clamp(1.35rem, 2.6vw, 1.75rem); letter-spacing: -0.03em; max-width: 24ch; }
+	.contact p { margin-top: 0.6rem; color: var(--text-secondary); max-width: 52ch; }
+
+	@media (max-width: 960px) {
+		.hero { grid-template-columns: 1fr; }
+		.project-grid { grid-template-columns: repeat(2, 1fr); }
 	}
-	.post-description {
-		margin: 0 0 calc(var(--spacing-unit) * 2) 0;
-		color: var(--color-text-muted);
-		line-height: 1.6;
-	}
-	time {
-		font-size: 0.9rem;
-		color: var(--color-text-muted);
+	@media (max-width: 720px) {
+		.focus { grid-template-columns: 1fr; }
+		.focus-item, .focus-item + .focus-item { padding: 1.5rem 0; border-left: 0; }
+		.focus-item + .focus-item { border-top: 1px solid var(--border); }
+		.project-grid { grid-template-columns: 1fr; }
+		.contact { flex-direction: column; align-items: flex-start; }
+		.contact .btn { width: 100%; }
 	}
 </style>

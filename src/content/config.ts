@@ -1,31 +1,42 @@
 import { defineCollection, z } from 'astro:content';
 
-// Schema for the "blog" collection
+// Blog posts (src/content/blog). The optional `slug` frontmatter field set by
+// the CMS controls the final URL: /blog/<slug>/
 const blogCollection = defineCollection({
-  type: 'content', // 'content' for Markdown files
+  type: 'content',
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    pubDate: z.date(),
-    tags: z.array(z.string()).optional(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+    tags: z.array(z.string()).optional().default([]),
+    draft: z.boolean().optional().default(false),
   }),
 });
 
-// Schema for the "projects" collection
+// Projects (src/content/projects)
 const projectsCollection = defineCollection({
-  type: 'content', // For Markdown files detailing projects
+  type: 'content',
   schema: z.object({
     name: z.string(),
+    summary: z.string().optional().default(''),
     status: z.enum(['active', 'suspended', 'finished']),
     category: z.enum(['Commercial', 'Personal & Academic']),
-    technologies: z.array(z.string()),
-    duration: z.string(),
+    // Drop empty entries the CMS list widget sometimes leaves behind.
+    technologies: z
+      .array(z.string().nullable())
+      .optional()
+      .default([])
+      .transform((list) => list.filter((t): t is string => !!t && t.trim() !== '')),
+    duration: z.string().optional().default(''),
     url: z.string().url(),
+    writeup: z.string().optional(),
+    featured: z.boolean().optional().default(false),
+    order: z.number().optional().default(100),
   }),
 });
 
-// Export a single `collections` object to register our collections
 export const collections = {
-  'blog': blogCollection,
-  'projects': projectsCollection,
+  blog: blogCollection,
+  projects: projectsCollection,
 };

@@ -9,13 +9,13 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^6.3.2",
-    "@astrojs/sitemap": "^3.4.1",
-    "astro": "^5.10.1",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^5.18.2",
     "remark-toc": "^9.0.0",
-    "simple-icons": "^15.3.0"
+    "simple-icons": "^15.22.0"
   },
   "devDependencies": {
-    "@types/node": "^24.0.7"
+    "@types/node": "^24.19.5"
   }
 }

@@ -1,0 +1,39 @@
+---
+// Technology label with an optional brand icon. Unknown technologies render as plain labels.
+import * as icons from 'simple-icons';
+
+interface Props { name: string; }
+const { name } = Astro.props;
+
+const key = name.trim().toLowerCase();
+// Map common names to simple-icons export names.
+const aliases: Record<string, string> = {
+	javascript: 'siJavascript', js: 'siJavascript',
+	typescript: 'siTypescript', ts: 'siTypescript',
+	python: 'siPython', go: 'siGo', golang: 'siGo', rust: 'siRust',
+	swift: 'siSwift', kotlin: 'siKotlin', c: 'siC', 'c++': 'siCplusplus', cpp: 'siCplusplus',
+	bash: 'siGnubash', shell: 'siGnubash', php: 'siPhp', html: 'siHtml5', css: 'siCss',
+	astro: 'siAstro', react: 'siReact', vue: 'siVuedotjs', svelte: 'siSvelte',
+	'node.js': 'siNodedotjs', node: 'siNodedotjs', django: 'siDjango', flask: 'siFlask',
+	flutter: 'siFlutter', '.net': 'siDotnet', java: 'siOpenjdk', arm: 'siArm',
+	linux: 'siLinux', docker: 'siDocker', kubernetes: 'siKubernetes', terraform: 'siTerraform',
+	ansible: 'siAnsible', nginx: 'siNginx', wordpress: 'siWordpress', postgresql: 'siPostgresql',
+	cloudflare: 'siCloudflare', wireguard: 'siWireguard', mikrotik: 'siMikrotik', cisco: 'siCisco',
+};
+const labels: Record<string, string> = {
+	javascript: 'JavaScript', typescript: 'TypeScript', php: 'PHP', html: 'HTML', css: 'CSS',
+	c: 'C', 'c++': 'C++', arm: 'ARM', go: 'Go', '.net': '.NET', 'node.js': 'Node.js',
+};
+const exportName = aliases[key];
+const icon = exportName ? (icons as Record<string, { path: string } | undefined>)[exportName] : undefined;
+const label = labels[key] ?? name.charAt(0).toUpperCase() + name.slice(1);
+---
+<span class="tag tech" title={label}>
+	{icon && <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d={icon.path} /></svg>}
+	{label}
+</span>
+
+<style>
+	.tech { gap: 0.4rem; }
+	.tech svg { opacity: 0.8; }
+</style>

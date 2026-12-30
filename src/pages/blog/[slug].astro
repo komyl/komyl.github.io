@@ -1,200 +1,259 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
+import Icon from '../../components/Icon.astro';
+import { getPosts, formatDate, readingTime, postUrl } from '../../lib/content';
+import { SITE } from '../../data/site';
+import type { CollectionEntry } from 'astro:content';
 
-// This function tells Astro to create a page for every blog post
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
-  return posts.map(post => ({
-    params: { slug: post.slug }, // The 'slug' from the collection entry
-    props: { post },
-  }));
+	const posts = await getPosts();
+	return posts.map((post, i) => ({
+		params: { slug: post.slug },
+		props: { post, newer: posts[i - 1], older: posts[i + 1] },
+	}));
 }
 
-// Get the specific post for this page from Astro.props
-const { post } = Astro.props as { post: CollectionEntry<'blog'> };
-const { Content } = await post.render();
+interface Props {
+	post: CollectionEntry<'blog'>;
+	newer?: CollectionEntry<'blog'>;
+	older?: CollectionEntry<'blog'>;
+}
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await post.render();
+const { title, description, pubDate, updatedDate, tags } = post.data;
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: title,
+	description,
+	datePublished: pubDate.toISOString(),
+	dateModified: (updatedDate ?? pubDate).toISOString(),
+	author: { '@type': 'Person', name: SITE.name, url: SITE.url },
+	mainEntityOfPage: new URL(postUrl(post), SITE.url).href,
+};
 ---
-<Layout title={post.data.title} description={post.data.description}>
-	<div class="page-header">
-		<a href="/" class="back-button">&larr; Back to Home</a>
+<Layout title={title} description={description} type="article" publishedTime={pubDate}>
+	<script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+	<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+	<div class="container">
+		<header class="post-header">
+			<a href="/blog/" class="link back"><Icon name="arrow-left" /> All writing</a>
+			<h1 class="post-title">{title}</h1>
+			<p class="lede">{description}</p>
+			<div class="meta mono">
+				<time datetime={pubDate.toISOString()}>{formatDate(pubDate, { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+				<span aria-hidden="true">·</span>
+				<span>{readingTime(post.body)} min read</span>
+				{updatedDate && (<><span aria-hidden="true">·</span><span>Updated {formatDate(updatedDate)}</span></>)}
+			</div>
+			{tags.length > 0 && (
+				<ul class="tags">{tags.map((t) => <li class="tag">{t}</li>)}</ul>
+			)}
+		</header>
+
+		<div class={`layout ${toc.length > 2 ? 'has-toc' : ''}`}>
+			<article class="prose">
+				<Content />
+			</article>
+
+			{toc.length > 2 && (
+				<aside class="toc" aria-label="Table of contents">
+					<p class="eyebrow">On this page</p>
+					<ol>
+						{toc.map((h) => (
+							<li class={`d${h.depth}`}><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>
+						))}
+					</ol>
+				</aside>
+			)}
+		</div>
+
+		<nav class="pager" aria-label="More posts">
+			{older ? (
+				<a href={postUrl(older)} class="pager-link card">
+					<span class="eyebrow">Previous</span>
+					<span class="pager-title">{older.data.title}</span>
+				</a>
+			) : <span />}
+			{newer && (
+				<a href={postUrl(newer)} class="pager-link card next">
+					<span class="eyebrow">Next</span>
+					<span class="pager-title">{newer.data.title}</span>
+				</a>
+			)}
+		</nav>
 	</div>
-	<article class="prose">
-		<h1>{post.data.title}</h1>
-		<p class="publish-date">
-			Published on: {new Date(post.data.pubDate).toLocaleDateString('en-us', { year: 'numeric', month: 'short', day: 'numeric' })}
-		</p>
-        {post.data.tags && post.data.tags.length > 0 && (
-    <div class="tags-container">
-        {post.data.tags.map(tag => <span class="tag">{tag}</span>)}
-    </div>
-)}
-		<hr>
-		<Content />
-	</article>
 </Layout>
 
+<script>
+	// Reading progress + active TOC entry
+	const bar = document.getElementById('progress-bar');
+	const article = document.querySelector<HTMLElement>('.prose');
+	const update = () => {
+		if (!bar || !article) return;
+		const rect = article.getBoundingClientRect();
+		const total = rect.height - window.innerHeight;
+		const p = Math.min(1, Math.max(0, -rect.top / (total || 1)));
+		bar.style.transform = `scaleX(${p})`;
+	};
+	window.addEventListener('scroll', update, { passive: true });
+	update();
+
+	const links = document.querySelectorAll<HTMLAnchorElement>('[data-toc]');
+	if (links.length) {
+		const map = new Map<string, HTMLAnchorElement>();
+		links.forEach((l) => map.set(l.dataset.toc!, l));
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((e) => {
+					if (e.isIntersecting) {
+						links.forEach((l) => l.classList.remove('active'));
+						map.get(e.target.id)?.classList.add('active');
+					}
+				});
+			},
+			{ rootMargin: '-80px 0px -70% 0px' },
+		);
+		map.forEach((_, id) => {
+			const el = document.getElementById(id);
+			if (el) observer.observe(el);
+		});
+	}
+</script>
+
 <style>
-.page-header {
-    margin-bottom: calc(var(--spacing-unit) * 4);
-}
-.back-button {
-    color: var(--color-text-muted);
-    text-decoration: none;
-    padding: var(--spacing-unit) calc(var(--spacing-unit) * 2);
-    border-radius: var(--spacing-unit);
-    transition: background-color 0.2s ease;
-}
-.back-button:hover {
-    background-color: var(--glass-border);
-    color: var(--color-text);
-}
-.prose {
-    max-width: 75ch; /* Optimal line length for reading */
-    margin: 0 auto;
-}
-.prose h1 {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-bottom: var(--spacing-unit);
-    line-height: 1.2;
-}
-.publish-date {
-    color: var(--color-text-muted);
-    margin-bottom: calc(var(--spacing-unit) * 3);
-}
-.prose hr {
-    border: none;
-    border-top: 1px solid var(--glass-border);
-    margin: calc(var(--spacing-unit) * 4) 0;
-}
-.prose :global(p), .prose :global(li) {
-    line-height: 1.7;
-    font-size: 1.1rem;
-    margin-bottom: 1.5rem;
-}
-.prose :global(a) {
-    color: var(--color-secondary);
-}
-.prose :global(h2) {
-    font-size: 1.8rem;
-    margin-top: 2.5rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--glass-border);
-}
-.prose :global(h3) {
-    font-size: 1.5rem;
-    margin-top: 2rem;
-    margin-bottom: 1rem;
-}
-  .post-meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: calc(var(--spacing-unit) * 2);
-        color: var(--color-text-muted);
-        margin-bottom: calc(var(--spacing-unit) * 3);
-    }
-    .tags-container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--spacing-unit);
-        margin-top: calc(var(--spacing-unit) * 2);
-    }
-    .tag {
-        background-color: var(--glass-border);
-        color: var(--color-text-muted);
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-size: 0.85rem;
-        font-weight: 500;
-    }
-    /* Style for the auto-generated Table of Contents */
-    .prose :global(.toc) { 
-        margin-bottom: calc(var(--spacing-unit) * 4);
-        padding: calc(var(--spacing-unit) * 2);
-        background-color: var(--glass-border);
-        border-radius: var(--border-radius-large);
-    }
-    .prose :global(.toc ul) {
-        padding-left: calc(var(--spacing-unit) * 2);
-    }
-    .prose :global(h4) {
-        font-size: 1.2rem;
-        font-weight: 600;
-        margin-top: 1.75rem;
-        margin-bottom: 0.75rem;
-    }
-    .prose :global(ul),
-    .prose :global(ol) {
-        padding-left: 1.6rem;
-        margin-bottom: 1.5rem;
-    }
-    .prose :global(li) {
-        margin-bottom: 0.55rem;
-    }
-    .prose :global(hr) {
-        border: none;
-        border-top: 1px solid var(--glass-border);
-        margin: calc(var(--spacing-unit) * 4) 0;
-    }
-    .prose :global(blockquote) {
-        margin: 1.5rem 0 1.75rem;
-        padding: 1rem 1.25rem;
-        border-left: 3px solid var(--color-secondary);
-        background-color: rgba(10, 132, 255, 0.08);
-        border-radius: 0 10px 10px 0;
-    }
-    .prose :global(blockquote p) {
-        margin-bottom: 0;
-        font-size: 1rem;
-    }
-    .prose :global(pre) {
-        padding: 1.1rem 1.25rem;
-        margin: 1.25rem 0 1.75rem;
-        border-radius: 12px;
-        border: 1px solid var(--glass-border);
-        overflow-x: auto;
-        font-size: 0.88rem;
-        line-height: 1.6;
-    }
-    .prose :global(pre code) {
-        background: none;
-        padding: 0;
-        border: none;
-        border-radius: 0;
-        font-size: inherit;
-    }
-    .prose :global(:not(pre) > code) {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.88em;
-        padding: 0.14rem 0.42rem;
-        border-radius: 6px;
-        background-color: var(--glass-border);
-    }
-    .prose :global(table) {
-        width: 100%;
-        border-collapse: collapse;
-        margin: 1.5rem 0 1.85rem;
-        font-size: 0.92rem;
-        display: block;
-        overflow-x: auto;
-    }
-    .prose :global(th),
-    .prose :global(td) {
-        padding: 0.65rem 1rem;
-        border-bottom: 1px solid var(--glass-border);
-        text-align: left;
-        vertical-align: top;
-    }
-    .prose :global(th) {
-        font-weight: 600;
-        background-color: var(--glass-background);
-        border-bottom: 2px solid var(--glass-border);
-        white-space: nowrap;
-    }
-    .prose :global(tbody tr:hover) {
-        background-color: rgba(128, 128, 128, 0.06);
-    }
+	.progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; pointer-events: none; }
+	.progress span { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+
+	.post-header {
+		max-width: 780px;
+		padding-block: clamp(2.5rem, 7vw, 4.5rem) 2.5rem;
+		display: grid;
+		gap: 1.1rem;
+		border-bottom: 1px solid var(--border);
+		margin-bottom: 2.5rem;
+	}
+	.back { margin-bottom: 0.75rem; width: fit-content; }
+	.back:hover :global(svg) { transform: translateX(-3px); }
+	.post-title { font-size: clamp(2rem, 4.4vw, 3rem); letter-spacing: -0.035em; line-height: 1.08; }
+	.meta { display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
+	.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; }
+
+	.layout { display: grid; grid-template-columns: minmax(0, 720px); gap: 4rem; }
+	.layout.has-toc { grid-template-columns: minmax(0, 720px) 240px; justify-content: space-between; }
+
+	.toc { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; max-height: calc(100vh - var(--header-h) - 4rem); overflow: auto; }
+	.toc .eyebrow { margin-bottom: 0.9rem; }
+	.toc ol { list-style: none; padding: 0; border-left: 1px solid var(--border); }
+	.toc li a {
+		display: block;
+		padding: 0.3rem 0 0.3rem 0.9rem;
+		margin-left: -1px;
+		border-left: 1px solid transparent;
+		font-size: 0.82rem;
+		line-height: 1.45;
+		color: var(--text-muted);
+		transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+	}
+	.toc li.d3 a { padding-left: 1.7rem; font-size: 0.78rem; }
+	.toc li a:hover { color: var(--text); }
+	.toc li a.active { color: var(--text); border-left-color: var(--accent); }
+
+	.pager {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+		margin-top: 4rem;
+		max-width: 720px;
+	}
+	.pager-link { display: grid; gap: 0.4rem; padding: 1.25rem 1.4rem; transition: border-color 0.2s var(--ease); }
+	.pager-link:hover { border-color: var(--border-strong); }
+	.pager-link.next { text-align: right; grid-column: 2; }
+	.pager-title { font-weight: 500; letter-spacing: -0.01em; line-height: 1.35; }
+
+	@media (max-width: 1024px) {
+		.layout.has-toc { grid-template-columns: minmax(0, 720px); }
+		.toc { display: none; }
+	}
+	@media (max-width: 640px) {
+		.pager { grid-template-columns: 1fr; }
+		.pager-link.next { grid-column: 1; }
+	}
+
+	/* ---------- Prose ---------- */
+	.prose { font-size: 1.04rem; line-height: 1.75; color: var(--text-secondary); }
+	.prose :global(> * + *) { margin-top: 1.25em; }
+	.prose :global(h2) { font-size: 1.55rem; letter-spacing: -0.025em; margin-top: 2.6em; color: var(--text); }
+	.prose :global(h3) { font-size: 1.22rem; letter-spacing: -0.02em; margin-top: 2em; color: var(--text); }
+	.prose :global(h4) { font-size: 1.05rem; margin-top: 1.8em; color: var(--text); }
+	.prose :global(h2 + *), .prose :global(h3 + *), .prose :global(h4 + *) { margin-top: 0.75em; }
+	.prose :global(strong) { color: var(--text); font-weight: 600; }
+	.prose :global(a) {
+		color: var(--text);
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 3px;
+		transition: color 0.2s var(--ease);
+	}
+	.prose :global(a:hover) { color: var(--accent); }
+	.prose :global(ul), .prose :global(ol) { padding-left: 1.35em; }
+	.prose :global(li + li) { margin-top: 0.45em; }
+	.prose :global(li::marker) { color: var(--text-muted); }
+	.prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin-block: 2.75em; }
+	.prose :global(img) { border-radius: var(--radius); border: 1px solid var(--border); }
+	.prose :global(blockquote) {
+		padding: 1rem 1.25rem;
+		background: var(--accent-soft);
+		border-left: 3px solid var(--accent);
+		border-radius: 0 var(--radius) var(--radius) 0;
+		color: var(--text-secondary);
+		font-size: 0.96rem;
+	}
+	.prose :global(blockquote p + p) { margin-top: 0.75em; }
+	.prose :global(:not(pre) > code) {
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		padding: 0.15em 0.4em;
+		border-radius: 5px;
+		background: var(--surface-hover);
+		border: 1px solid var(--border);
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	.prose :global(pre) {
+		font-family: var(--font-mono);
+		font-size: 0.84rem;
+		line-height: 1.7;
+		padding: 1.1rem 1.25rem;
+		border-radius: var(--radius);
+		border: 1px solid var(--border);
+		overflow-x: auto;
+	}
+	.prose :global(pre code) { font-family: inherit; }
+	.prose :global(table) {
+		display: block;
+		width: 100%;
+		overflow-x: auto;
+		border-collapse: collapse;
+		font-size: 0.9rem;
+	}
+	.prose :global(th), .prose :global(td) {
+		padding: 0.65rem 0.9rem;
+		border-bottom: 1px solid var(--border);
+		text-align: left;
+		vertical-align: top;
+	}
+	.prose :global(th) {
+		font-weight: 600;
+		color: var(--text);
+		background: var(--bg-elevated);
+		white-space: nowrap;
+		border-bottom: 2px solid var(--border-strong);
+		font-size: 0.82rem;
+	}
+	.prose :global(tbody tr:hover) { background: var(--surface); }
 </style>

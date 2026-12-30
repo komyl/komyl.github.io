@@ -1,0 +1,41 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PostItem from '../../components/PostItem.astro';
+import Icon from '../../components/Icon.astro';
+import { getPosts } from '../../lib/content';
+
+const posts = await getPosts();
+const byYear = posts.reduce<Record<string, typeof posts>>((acc, post) => {
+	const y = String(post.data.pubDate.getUTCFullYear());
+	(acc[y] ||= []).push(post);
+	return acc;
+}, {});
+const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
+---
+<Layout title="Writing" description="Write-ups on networking, infrastructure, firmware reverse engineering and security research.">
+	<div class="container container--narrow">
+		<header class="page-header">
+			<p class="eyebrow">Writing</p>
+			<h1 class="page-title">Notes &amp; write-ups</h1>
+			<p class="lede">Long-form technical write-ups on networks, infrastructure and security research.</p>
+			<a href="/rss.xml" class="link rss"><Icon name="rss" /> Subscribe via RSS</a>
+		</header>
+
+		{years.map((year) => (
+			<section class="year" aria-labelledby={`y-${year}`}>
+				<h2 id={`y-${year}`} class="year-title mono">{year}</h2>
+				<ul>
+					{byYear[year].map((post, i) => <PostItem post={post} index={i} />)}
+				</ul>
+			</section>
+		))}
+		{posts.length === 0 && <p class="muted">No posts yet.</p>}
+	</div>
+</Layout>
+
+<style>
+	.rss { margin-top: 0.25rem; }
+	.year { margin-bottom: 3rem; }
+	.year-title { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.75rem; letter-spacing: 0.02em; }
+	ul { padding: 0; }
+</style>
