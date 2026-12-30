@@ -11,69 +11,91 @@ const counts = {
 };
 const filters = [
 	{ id: 'all', label: 'All' },
-	{ id: 'Commercial', label: 'Client work' },
-	{ id: 'Personal & Academic', label: 'Personal & research' },
+	{ id: 'Commercial', label: 'Commercial' },
+	{ id: 'Personal & Academic', label: 'Personal & Research' },
 ] as const;
 ---
-<Layout title="Projects" description="Selected network, infrastructure, security and software projects by Komeyl Kalhorinia.">
+<Layout title="Projects" description="Network tooling, firmware security patches, and open-source software by Komeyl Kalhorinia.">
 	<div class="container">
-		<header class="page-header">
-			<p class="eyebrow">Work</p>
-			<h1 class="page-title">Projects</h1>
-			<p class="lede">Network tooling, firmware security work and software I've built for clients and for myself. Most of it is open source on GitHub.</p>
+		<header class="page-head">
+			<p class="kicker">Index / Projects</p>
+			<h1 class="page-title">Systems &amp; Tooling</h1>
+			<p class="lede">
+				Open-source infrastructure utilities, firmware patches, and software written for research and production environments.
+			</p>
 		</header>
 
-		<div class="filters" role="group" aria-label="Filter projects">
+		<div class="tabs" role="tablist" aria-label="Filter projects">
 			{filters.map((f, i) => (
-				<button type="button" class="filter" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'} id={`filter-${i}`}>
+				<button
+					type="button"
+					class="tab"
+					role="tab"
+					data-filter={f.id}
+					aria-selected={i === 0 ? 'true' : 'false'}
+					id={`filter-${i}`}
+				>
 					{f.label} <span class="count mono">{counts[f.id]}</span>
 				</button>
 			))}
 		</div>
 
-		<div class="grid" id="project-grid">
-			{projects.map((project, i) => <ProjectCard project={project} index={Math.min(i, 4)} />)}
+		<div class="list" id="project-grid">
+			{projects.map((project) => <ProjectCard project={project} />)}
 		</div>
 	</div>
 </Layout>
 
 <script>
 	const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
-	const cards = document.querySelectorAll<HTMLElement>('#project-grid [data-category]');
+	const rows = document.querySelectorAll<HTMLElement>('#project-grid [data-category]');
 	buttons.forEach((btn) =>
 		btn.addEventListener('click', () => {
 			const f = btn.dataset.filter;
-			buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-			cards.forEach((c) => {
-				c.classList.remove('reveal');
-				c.hidden = f !== 'all' && c.dataset.category !== f;
+			buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+			rows.forEach((r) => {
+				r.hidden = f !== 'all' && r.dataset.category !== f;
 			});
 		}),
 	);
 </script>
 
 <style>
-	.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.75rem; }
-	.filter {
+	.tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.5rem;
+		border-bottom: 1px solid var(--border);
+		margin-bottom: 0;
+	}
+	.tab {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		height: 36px;
-		padding: 0 0.95rem;
-		border-radius: 999px;
-		border: 1px solid var(--border);
+		gap: 0.4rem;
+		padding: 0.7rem 0;
+		border: 0;
 		background: transparent;
-		color: var(--text-secondary);
+		color: var(--ink-muted);
 		font-size: 0.88rem;
 		font-weight: 500;
 		cursor: pointer;
-		transition: all 0.2s var(--ease);
+		white-space: nowrap;
+		transition: color 0.15s ease;
 	}
-	.filter:hover { color: var(--text); border-color: var(--border-strong); }
-	.filter[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); }
-	.count { font-size: 0.72rem; opacity: 0.65; }
-	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-	.grid :global([hidden]) { display: none; }
-	@media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-	@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+	.tab:hover { color: var(--ink); }
+	.tab[aria-selected='true'] { color: var(--ink); }
+	.tab[aria-selected='true']::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -1px;
+		height: 2px;
+		background: var(--ink);
+	}
+	.count { font-size: 0.74rem; color: var(--ink-muted); }
+
+	.list :global(.row:first-child) { border-top: 0; }
+	.list :global([hidden]) { display: none; }
 </style>

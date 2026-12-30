@@ -1,105 +1,118 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Icon from './Icon.astro';
-import TechIcon from './TechIcon.astro';
 
 interface Props {
 	project: CollectionEntry<'projects'>;
-	index?: number;
 }
-const { project, index = 0 } = Astro.props;
+const { project } = Astro.props;
 const { name, summary, status, technologies, duration, url, writeup, category } = project.data;
-const repoLabel = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const repoSlug = url.replace(/^https?:\/\/(www\.)?github\.com\//, '').replace(/\/$/, '');
+const cleanDuration = duration ? duration.replace('(s)', 's').replace(/^1 (\w+)s$/, '1 $1') : '';
 const statusLabel = { active: 'Active', suspended: 'On hold', finished: 'Shipped' }[status];
+
+const labels: Record<string, string> = {
+	javascript: 'JavaScript', typescript: 'TypeScript', php: 'PHP', html: 'HTML', css: 'CSS',
+	c: 'C', 'c++': 'C++', arm: 'ARM', go: 'Go', '.net': '.NET', 'node.js': 'Node.js',
+};
+const formatTech = (t: string) => labels[t.toLowerCase()] ?? t.charAt(0).toUpperCase() + t.slice(1);
 ---
-<article class="project card reveal" style={`--i:${index}`} data-category={category}>
-	<div class="top">
-		<span class={`status status--${status}`}><span class="dot" aria-hidden="true"></span>{statusLabel}</span>
-		<span class="meta mono">{category === 'Commercial' ? 'Client' : 'Personal'}{duration && ` · ${duration.replace('(s)', 's').replace(/^1 (\w+)s$/, '1 $1')}`}</span>
+<article class="row" data-category={category}>
+	<div class="main-col">
+		<div class="title-line">
+			<h3 class="name">
+				<a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
+			</h3>
+			<span class={`status mono status--${status}`}>{statusLabel}</span>
+		</div>
+		{summary && <p class="summary">{summary}</p>}
+		<div class="meta mono">
+			<span>{technologies.map(formatTech).join(' · ')}</span>
+			{cleanDuration && (
+				<>
+					<span class="sep" aria-hidden="true">/</span>
+					<span>{cleanDuration}</span>
+				</>
+			)}
+		</div>
 	</div>
 
-	<h3 class="title">
-		<a href={url} target="_blank" rel="noopener noreferrer" class="stretched">{name}</a>
-	</h3>
-	{summary && <p class="summary">{summary}</p>}
-
-	<div class="bottom">
-		<ul class="stack" aria-label="Technologies">
-			{technologies.map((tech) => <li><TechIcon name={tech} /></li>)}
-		</ul>
-		<div class="links">
-			{writeup && (
-				<a href={writeup} class="writeup">Write-up</a>
-			)}
-			<span class="repo mono" aria-hidden="true">
-				{repoLabel.replace('github.com/', '')}
-				<Icon name="arrow-up-right" size={14} />
-			</span>
-		</div>
+	<div class="links-col mono">
+		{writeup && (
+			<a href={writeup} class="row-link row-link--primary">
+				Write-up <Icon name="arrow-right" size={13} />
+			</a>
+		)}
+		<a href={url} target="_blank" rel="noopener noreferrer" class="row-link">
+			{repoSlug} <Icon name="arrow-up-right" size={13} />
+		</a>
 	</div>
 </article>
 
 <style>
-	.project {
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: 1rem 2rem;
+		padding: 1.35rem 0;
+		border-bottom: 1px solid var(--border);
+	}
+	.row:first-child { border-top: 1px solid var(--border); }
+
+	.main-col { display: grid; gap: 0.4rem; }
+	.title-line { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+	.name { font-size: 1.04rem; font-weight: 600; letter-spacing: -0.015em; }
+	.name a { transition: color 0.15s ease; }
+	.name a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+	.status {
+		font-size: 0.7rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--ink-muted);
+	}
+	.status--active { color: var(--status-ok); }
+	.status--suspended { color: var(--advisory); }
+
+	.summary {
+		font-size: 0.93rem;
+		color: var(--ink-secondary);
+		max-width: 66ch;
+		line-height: 1.55;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		margin-top: 0.25rem;
+		font-size: 0.74rem;
+		color: var(--ink-muted);
+	}
+	.sep { color: var(--border-strong); }
+
+	.links-col {
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
-		padding: 1.5rem;
-		min-height: 230px;
-		transition: border-color 0.25s var(--ease), transform 0.25s var(--ease), background-color 0.25s var(--ease);
-	}
-	.project:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-	.project:hover .repo { color: var(--text); }
-	.project:hover .repo :global(svg) { transform: translate(2px, -2px); }
-
-	.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-	.status {
-		display: inline-flex;
-		align-items: center;
+		align-items: flex-end;
 		gap: 0.45rem;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--text-muted);
+		padding-top: 0.15rem;
+		font-size: 0.76rem;
+		white-space: nowrap;
 	}
-	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
-	.status--active { color: var(--accent); }
-	.status--active .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-	.status--suspended { color: var(--warn); }
-	.status--suspended .dot { background: var(--warn); }
-	.meta { font-size: 0.72rem; color: var(--text-muted); }
-
-	.title { font-size: 1.2rem; letter-spacing: -0.02em; margin-top: 0.5rem; }
-	.stretched::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-	.summary { color: var(--text-secondary); font-size: 0.94rem; line-height: 1.55; }
-
-	.bottom {
-		margin-top: auto;
-		padding-top: 1rem;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		flex-wrap: wrap;
-	}
-	.stack { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; }
-	.links { display: flex; align-items: center; gap: 0.9rem; }
-	.writeup {
-		position: relative;
-		z-index: 1;
-		font-size: 0.82rem;
-		font-weight: 500;
-		color: var(--accent);
-	}
-	.writeup:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.repo {
+	.row-link {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.75rem;
-		color: var(--text-muted);
-		transition: color 0.2s var(--ease);
+		color: var(--ink-muted);
+		transition: color 0.15s ease;
 	}
-	.repo :global(svg) { transition: transform 0.25s var(--ease); }
+	.row-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+	.row-link--primary { color: var(--accent); font-weight: 500; }
+	.row-link--primary:hover { color: var(--accent-hover); }
+
+	@media (max-width: 720px) {
+		.row { grid-template-columns: 1fr; gap: 0.75rem; }
+		.links-col { flex-direction: row; align-items: center; gap: 1.25rem; padding-top: 0; }
+	}
 </style>

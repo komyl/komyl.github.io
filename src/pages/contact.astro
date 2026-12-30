@@ -4,51 +4,55 @@ import Icon from '../components/Icon.astro';
 import { SITE, SOCIALS } from '../data/site';
 
 const channels = [
-	{ label: 'GitHub', handle: '@komyl', href: SOCIALS.github, icon: 'github' as const, note: 'Code, tools and patches' },
-	{ label: 'X / Twitter', handle: '@Komylfa', href: SOCIALS.x, icon: 'x' as const, note: 'Short updates' },
-	{ label: 'Linktree', handle: 'linktr.ee/komylf', href: SOCIALS.linktree, icon: 'linktree' as const, note: 'Everything else' },
+	{ label: 'GitHub', handle: 'github.com/komyl', href: SOCIALS.github, note: 'Source code, tooling, and patches' },
+	{ label: 'X / Twitter', handle: '@Komylfa', href: SOCIALS.x, note: 'Short technical notes' },
+	{ label: 'Linktree', handle: 'linktr.ee/komylf', href: SOCIALS.linktree, note: 'Other profiles' },
 ];
 ---
-<Layout title="Contact" description="Get in touch with Komeyl Kalhorinia for engineering roles, consulting or security research.">
+<Layout title="Contact" description="Contact Komeyl Kalhorinia for engineering work, infrastructure consulting, or security research.">
 	<div class="container container--narrow">
-		<header class="page-header">
-			<p class="eyebrow">Contact</p>
-			<h1 class="page-title">Let's talk.</h1>
+		<header class="page-head">
+			<p class="kicker">Contact</p>
+			<h1 class="page-title">Contact</h1>
 			<p class="lede">
-				Engineering roles, network or infrastructure consulting, security research or responsible disclosure —
-				email is the most reliable way to reach me. I usually reply within a couple of days.
+				For engineering roles, infrastructure work, security research, or disclosure coordination, email is the
+				most reliable channel.
 			</p>
 		</header>
 
-		<div class="email card">
+		<section class="email-block" aria-label="Email">
 			<div>
-				<p class="eyebrow">Email</p>
-				<a href={`mailto:${SITE.email}`} class="address">{SITE.email}</a>
+				<p class="kicker">Direct Email</p>
+				<a href={`mailto:${SITE.email}`} class="address mono">{SITE.email}</a>
 			</div>
-			<div class="email-actions">
-				<button type="button" class="btn" id="copy-email" data-copy={SITE.email}>
-					<Icon name="copy" class="i-copy" /><Icon name="check" class="i-check" />
+			<div class="actions">
+				<button type="button" class="action-btn" id="copy-email" data-copy={SITE.email}>
+					<Icon name="copy" size={14} class="i-copy" />
+					<Icon name="check" size={14} class="i-check" />
 					<span data-label>Copy</span>
 				</button>
-				<a href={`mailto:${SITE.email}`} class="btn btn--primary"><Icon name="mail" /> Write</a>
+				<a href={`mailto:${SITE.email}`} class="action-btn action-btn--primary">
+					<Icon name="mail" size={14} /> Send email
+				</a>
 			</div>
-		</div>
+		</section>
 
-		<ul class="channels">
-			{channels.map((c) => (
-				<li>
-					<a href={c.href} target="_blank" rel="noopener noreferrer" class="channel">
-						<span class="c-icon"><Icon name={c.icon} size={18} /></span>
-						<span class="c-body">
+		<section class="channels-section" aria-labelledby="channels-heading">
+			<div class="section-bar">
+				<h2 id="channels-heading">Elsewhere</h2>
+			</div>
+			<ul class="channels">
+				{channels.map((c) => (
+					<li>
+						<a href={c.href} target="_blank" rel="noopener noreferrer" class="channel">
 							<span class="c-label">{c.label}</span>
 							<span class="c-note">{c.note}</span>
-						</span>
-						<span class="c-handle mono">{c.handle}</span>
-						<Icon name="arrow-up-right" class="c-arrow" />
-					</a>
-				</li>
-			))}
-		</ul>
+							<span class="c-handle mono">{c.handle} <Icon name="arrow-up-right" size={13} /></span>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
 	</div>
 </Layout>
 
@@ -62,66 +66,62 @@ const channels = [
 			setTimeout(() => {
 				btn.classList.remove('copied');
 				btn.querySelector('[data-label]')!.textContent = 'Copy';
-			}, 1800);
+			}, 1600);
 		} catch {}
 	});
 </script>
 
 <style>
-	.email {
+	.email-block {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1.5rem;
 		flex-wrap: wrap;
-		padding: clamp(1.5rem, 4vw, 2rem);
+		padding: 1.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
 	}
 	.address {
 		display: inline-block;
-		margin-top: 0.4rem;
-		font-size: clamp(1.2rem, 3vw, 1.6rem);
-		font-weight: 600;
-		letter-spacing: -0.025em;
-		transition: color 0.2s var(--ease);
+		margin-top: 0.35rem;
+		font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+		font-weight: 500;
+		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
-	.address:hover { color: var(--accent); }
-	.email-actions { display: flex; gap: 0.6rem; }
+	.address:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+	.actions { display: flex; gap: 0.5rem; }
 	#copy-email :global(.i-check) { display: none; }
-	#copy-email.copied :global(.i-check) { display: block; color: var(--accent); }
+	#copy-email.copied { border-color: var(--status-ok); color: var(--status-ok); }
+	#copy-email.copied :global(.i-check) { display: block; }
 	#copy-email.copied :global(.i-copy) { display: none; }
 
-	.channels { list-style: none; padding: 0; margin-top: 2.5rem; }
-	.channels li { border-top: 1px solid var(--border); }
-	.channels li:last-child { border-bottom: 1px solid var(--border); }
+	.channels-section { margin-top: 3rem; }
+	.channels { list-style: none; padding: 0; }
+	.channels li { border-bottom: 1px solid var(--border); }
 	.channel {
 		display: grid;
-		grid-template-columns: auto 1fr auto auto;
-		align-items: center;
+		grid-template-columns: 120px minmax(0, 1fr) auto;
+		align-items: baseline;
 		gap: 1rem;
-		padding: 1.15rem 0.25rem;
+		padding: 1rem 0;
 	}
-	.c-icon {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		border-radius: var(--radius);
-		border: 1px solid var(--border);
-		background: var(--surface);
-		color: var(--text-secondary);
-		transition: color 0.2s var(--ease);
+	.c-label { font-weight: 500; color: var(--ink); font-size: 0.94rem; }
+	.c-note { font-size: 0.88rem; color: var(--ink-muted); }
+	.c-handle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-size: 0.78rem;
+		color: var(--ink-secondary);
+		white-space: nowrap;
 	}
-	.c-body { display: grid; }
-	.c-label { font-weight: 500; }
-	.c-note { font-size: 0.85rem; color: var(--text-muted); }
-	.c-handle { font-size: 0.8rem; color: var(--text-muted); }
-	.channel :global(.c-arrow) { color: var(--text-muted); transition: transform 0.25s var(--ease), color 0.2s var(--ease); }
-	.channel:hover .c-icon, .channel:hover :global(.c-arrow) { color: var(--text); }
-	.channel:hover :global(.c-arrow) { transform: translate(2px, -2px); }
-	@media (max-width: 560px) {
-		.c-handle { display: none; }
-		.channel { grid-template-columns: auto 1fr auto; }
-		.email-actions, .email-actions .btn { width: 100%; flex: 1; }
+	.channel:hover .c-handle { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+	@media (max-width: 600px) {
+		.channel { grid-template-columns: 1fr auto; }
+		.c-note { grid-column: 1 / -1; order: 3; margin-top: -0.5rem; }
 	}
 </style>

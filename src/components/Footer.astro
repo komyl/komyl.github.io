@@ -1,90 +1,61 @@
 ---
-import Icon from './Icon.astro';
-import { NAV, SITE, SOCIALS } from '../data/site';
+import { SITE, SOCIALS } from '../data/site';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
-	<div class="container grid">
-		<div class="intro">
-			<p class="name">{SITE.name}</p>
-			<p class="role">{SITE.role}</p>
-			<a class="mail" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+	<div class="container inner">
+		<div class="left">
+			<span class="name">{SITE.name}</span>
+			<span class="sep" aria-hidden="true">·</span>
+			<span class="muted">{SITE.role}</span>
 		</div>
-
-		<nav aria-label="Footer">
-			<p class="col-title eyebrow">Site</p>
-			<ul>
-				<li><a href="/">Home</a></li>
-				{NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
-				<li><a href="/support/">Support</a></li>
-			</ul>
+		<nav class="links mono" aria-label="Footer">
+			<a href={`mailto:${SITE.email}`}>Email</a>
+			<a href={SOCIALS.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+			<a href={SOCIALS.x} target="_blank" rel="noopener noreferrer">X</a>
+			<a href="/rss.xml">RSS</a>
+			<a href="/support/">Support</a>
 		</nav>
-
-		<div>
-			<p class="col-title eyebrow">Elsewhere</p>
-			<ul>
-				<li><a href={SOCIALS.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={14} /> GitHub</a></li>
-				<li><a href={SOCIALS.x} target="_blank" rel="noopener noreferrer"><Icon name="x" size={14} /> X / Twitter</a></li>
-				<li><a href={SOCIALS.linktree} target="_blank" rel="noopener noreferrer"><Icon name="linktree" size={14} /> Linktree</a></li>
-				<li><a href="/rss.xml"><Icon name="rss" size={14} /> RSS</a></li>
-			</ul>
-		</div>
 	</div>
-	<div class="container legal">
+	<div class="container sub mono">
 		<span>© {year} {SITE.name}</span>
-		<span class="mono">Built with Astro · Hosted on Netlify</span>
+		<span>{SITE.domain}</span>
 	</div>
 </footer>
 
 <style>
 	.site-footer {
-		margin-top: clamp(3rem, 8vw, 5rem);
+		margin-top: clamp(3rem, 7vw, 5rem);
 		border-top: 1px solid var(--border);
-		background: var(--bg-elevated);
-		font-size: 0.92rem;
+		background: var(--bg);
+		font-size: 0.86rem;
 	}
-	.grid {
-		display: grid;
-		grid-template-columns: 2fr 1fr 1fr;
-		gap: 2.5rem;
-		padding-block: 3rem 2.5rem;
-	}
-	.name { font-weight: 600; letter-spacing: -0.01em; }
-	.role { color: var(--text-muted); margin-top: 0.25rem; }
-	.mail {
-		display: inline-block;
-		margin-top: 1rem;
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
-		color: var(--text-secondary);
-		border-bottom: 1px solid var(--border-strong);
-		padding-bottom: 2px;
-		transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
-	}
-	.mail:hover { color: var(--accent); border-color: var(--accent); }
-	.col-title { margin-bottom: 0.9rem; }
-	ul { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
-	ul a {
-		display: inline-flex;
+	.inner {
+		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		color: var(--text-secondary);
-		transition: color 0.2s var(--ease);
+		justify-content: space-between;
+		gap: 1.25rem;
+		flex-wrap: wrap;
+		padding-block: 1.75rem 1.25rem;
 	}
-	ul a:hover { color: var(--text); }
-	.legal {
+	.left { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+	.name { font-weight: 600; color: var(--ink); }
+	.sep { color: var(--border-strong); }
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+		font-size: 0.78rem;
+		color: var(--ink-muted);
+	}
+	.links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+	.sub {
 		display: flex;
 		justify-content: space-between;
 		gap: 1rem;
-		flex-wrap: wrap;
-		padding-block: 1.25rem 2rem;
+		padding-block: 0.9rem 1.5rem;
 		border-top: 1px solid var(--border);
-		color: var(--text-muted);
-		font-size: 0.82rem;
-	}
-	.legal .mono { font-size: 0.75rem; }
-	@media (max-width: 720px) {
-		.grid { grid-template-columns: 1fr 1fr; }
-		.intro { grid-column: 1 / -1; }
+		font-size: 0.74rem;
+		color: var(--ink-muted);
 	}
 </style>

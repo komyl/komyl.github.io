@@ -1,8 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import CopyableField from '../components/CopyableField.astro';
-import BankIcon from '../components/icons/BankIcon.astro';
-import CryptoIcon from '../components/icons/CryptoIcon.astro';
 import Icon from '../components/Icon.astro';
 
 const bankDetails = {
@@ -20,88 +18,66 @@ const bankDetails = {
 };
 
 const cryptoList = [
-	{ name: 'Bitcoin', symbol: 'BTC', address: 'bc1qeq26j9hdxtsras9ascenjp4kx23yqmdxru8mle' },
-	{ name: 'Ethereum', symbol: 'ETH', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
-	{ name: 'TON', symbol: 'TON', address: 'UQDX6qPcmWE9Ko2HWqYtJCXiaIPel-WUJvIADY7OwjaunXWL' },
-	{ name: 'TRON', symbol: 'TRON', address: 'TPokJ9MFzJyXxUoTnJcJciHZZZZJ4Qraoq' },
-	{ name: 'BNB Chain', symbol: 'BNB', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
+	{ name: 'Bitcoin', address: 'bc1qeq26j9hdxtsras9ascenjp4kx23yqmdxru8mle' },
+	{ name: 'Ethereum', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
+	{ name: 'TON', address: 'UQDX6qPcmWE9Ko2HWqYtJCXiaIPel-WUJvIADY7OwjaunXWL' },
+	{ name: 'TRON', address: 'TPokJ9MFzJyXxUoTnJcJciHZZZZJ4Qraoq' },
+	{ name: 'BNB Chain', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
+	{ name: 'USDT (TRC20)', address: 'TPokJ9MFzJyXxUoTnJcJciHZZZZJ4Qraoq' },
+	{ name: 'USDT (ERC20)', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
 ];
-
-const usdtDetails = {
-	name: 'Tether (USDT)',
-	symbol: 'USDT',
-	networks: [
-		{ network: 'TRC20', address: 'TPokJ9MFzJyXxUoTnJcJciHZZZZJ4Qraoq' },
-		{ network: 'ERC20', address: '0xC29E9eF7E9eEdFD2AdA25a342Cb421b5Baf7BAe5' },
-	],
-};
 
 const patreonLink = 'https://www.patreon.com/bePatron?u=132443438';
 const bmcLink = 'https://www.buymeacoffee.com/Komyl';
 ---
-<Layout title="Support" description="Support Komeyl Kalhorinia's open-source tools and security research.">
+<Layout title="Support" description="Support Komeyl Kalhorinia's open-source tools and independent security research.">
 	<div class="container container--narrow">
-		<header class="page-header">
-			<p class="eyebrow">Support</p>
-			<h1 class="page-title">Support my work</h1>
+		<header class="page-head">
+			<p class="kicker">Support</p>
+			<h1 class="page-title">Support</h1>
 			<p class="lede">
-				If my open-source tools or security write-ups saved you time or helped secure your hardware,
-				you can support independent research through any of the channels below.
+				If my open-source tools or security write-ups saved you time or helped secure your infrastructure, you
+				can support independent research through any of the channels below.
 			</p>
 		</header>
 
-		<div class="stack">
-			<section class="card block" aria-labelledby="platforms-title">
-				<div class="block-head">
-					<h2 id="platforms-title">Platforms</h2>
+		<div class="sections">
+			<section aria-labelledby="platforms-heading">
+				<div class="section-bar">
+					<h2 id="platforms-heading">Platforms</h2>
 				</div>
 				<div class="platforms">
-					<a href={patreonLink} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
-						Patreon <Icon name="arrow-up-right" />
+					<a href={patreonLink} target="_blank" rel="noopener noreferrer" class="action-btn action-btn--primary">
+						Patreon <Icon name="arrow-up-right" size={14} />
 					</a>
-					<a href={bmcLink} target="_blank" rel="noopener noreferrer" class="btn">
-						Buy Me a Coffee <Icon name="arrow-up-right" />
+					<a href={bmcLink} target="_blank" rel="noopener noreferrer" class="action-btn">
+						Buy Me a Coffee <Icon name="arrow-up-right" size={14} />
 					</a>
 				</div>
 			</section>
 
-			<section class="card block" aria-labelledby="crypto-title">
-				<div class="block-head">
-					<h2 id="crypto-title">Cryptocurrency</h2>
-					<span class="hint mono">Use the copy button for full addresses</span>
+			<section aria-labelledby="crypto-heading">
+				<div class="section-bar">
+					<h2 id="crypto-heading">Cryptocurrency</h2>
+					<span class="hint mono">Use Copy for full addresses</span>
 				</div>
-				<div class="rows">
+				<div class="panel">
 					{cryptoList.map((item) => (
-						<div class="crypto-row">
-							<span class="coin-icon"><CryptoIcon name={item.symbol} /></span>
-							<CopyableField label={item.name} value={item.address} />
-						</div>
+						<CopyableField label={item.name} value={item.address} />
 					))}
 				</div>
-				<div class="sub-block">
-					<div class="sub-head">
-						<span class="coin-icon"><CryptoIcon name={usdtDetails.symbol} /></span>
-						<h3>{usdtDetails.name}</h3>
-					</div>
-					<div class="rows">
-						{usdtDetails.networks.map((net) => (
-							<CopyableField label={net.network} value={net.address} />
-						))}
-					</div>
-				</div>
 			</section>
 
-			<section class="card block" aria-labelledby="bank-title">
-				<div class="block-head">
-					<span class="head-icon"><BankIcon /></span>
-					<h2 id="bank-title">Bank transfer</h2>
+			<section aria-labelledby="bank-heading">
+				<div class="section-bar">
+					<h2 id="bank-heading">Bank Transfer</h2>
 				</div>
 				<dl class="bank-meta">
-					<div><dt class="eyebrow">Bank</dt><dd>{bankDetails.bankName} ({bankDetails.country})</dd></div>
-					<div><dt class="eyebrow">SWIFT</dt><dd class="mono">{bankDetails.swift}</dd></div>
-					<div><dt class="eyebrow">Holder</dt><dd class="mono">{bankDetails.holder}</dd></div>
+					<div><dt class="kicker">Bank</dt><dd>{bankDetails.bankName} ({bankDetails.country})</dd></div>
+					<div><dt class="kicker">SWIFT</dt><dd class="mono">{bankDetails.swift}</dd></div>
+					<div><dt class="kicker">Holder</dt><dd class="mono">{bankDetails.holder}</dd></div>
 				</dl>
-				<div class="rows">
+				<div class="panel">
 					{bankDetails.ibans.map((item) => (
 						<CopyableField label={item.currency} value={item.value} />
 					))}
@@ -112,65 +88,31 @@ const bmcLink = 'https://www.buymeacoffee.com/Komyl';
 </Layout>
 
 <style>
-	.stack { display: grid; gap: 1.5rem; }
-	.block { padding: clamp(1.35rem, 3.5vw, 1.85rem); display: grid; gap: 1.25rem; }
-	.block-head {
-		display: flex;
-		align-items: center;
-		gap: 0.65rem;
-		flex-wrap: wrap;
-	}
-	.block-head h2 { font-size: 1.15rem; letter-spacing: -0.02em; }
-	.hint { margin-left: auto; font-size: 0.74rem; color: var(--text-muted); }
-	.head-icon { display: inline-flex; color: var(--text-secondary); }
-	.head-icon :global(svg) { width: 20px; height: 20px; }
+	.sections { display: grid; gap: 3rem; }
+	.hint { font-size: 0.72rem; color: var(--ink-muted); }
+	.platforms { display: flex; flex-wrap: wrap; gap: 0.65rem; }
 
-	.platforms { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-
-	.rows { display: grid; gap: 0.6rem; }
-	.crypto-row {
-		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr);
-		align-items: center;
-		gap: 0.75rem;
-	}
-	.coin-icon {
-		display: grid;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: var(--radius-sm);
-		background: var(--bg-elevated);
+	.panel {
+		padding: 0.25rem 1rem;
 		border: 1px solid var(--border);
-		color: var(--text-secondary);
+		border-radius: var(--radius);
+		background: var(--surface);
 	}
-	.coin-icon :global(.icon-wrapper) { width: 16px; height: 16px; display: grid; place-items: center; }
-	.coin-icon :global(svg) { width: 16px; height: 16px; fill: currentColor; }
-
-	.sub-block {
-		padding-top: 1.15rem;
-		border-top: 1px solid var(--border);
-		display: grid;
-		gap: 0.75rem;
-	}
-	.sub-head { display: flex; align-items: center; gap: 0.75rem; }
-	.sub-head h3 { font-size: 0.96rem; font-weight: 500; }
 
 	.bank-meta {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 1rem;
 		padding: 0.9rem 1rem;
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
+		margin-bottom: 0.75rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg-subtle);
 	}
-	.bank-meta dt { font-size: 0.68rem; margin-bottom: 0.2rem; }
-	.bank-meta dd { margin: 0; font-size: 0.88rem; color: var(--text); }
+	.bank-meta dt { font-size: 0.66rem; margin-bottom: 0.2rem; }
+	.bank-meta dd { margin: 0; font-size: 0.86rem; color: var(--ink); }
 
 	@media (max-width: 640px) {
 		.bank-meta { grid-template-columns: 1fr; }
-		.hint { margin-left: 0; width: 100%; }
-		.platforms .btn { flex: 1; }
 	}
 </style>

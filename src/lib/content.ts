@@ -12,8 +12,12 @@ export async function getProjects() {
 
 export const postUrl = (post: CollectionEntry<'blog'>) => `/blog/${post.slug}/`;
 
-export const formatDate = (date: Date, opts: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }) =>
-  date.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+export const formatDate = (
+  date: Date,
+  opts: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' },
+) => date.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+
+export const formatIsoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 export const readingTime = (body: string = '') => {
   const words = body.replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length;

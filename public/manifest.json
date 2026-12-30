@@ -3,14 +3,24 @@
   "short_name": "komyl.com",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d0f12",
-  "theme_color": "#0d0f12",
+  "background_color": "#fbfbfa",
+  "theme_color": "#111214",
   "description": "Komeyl Kalhorinia — Network & Infrastructure Engineer and Security Researcher.",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/favicon.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "/favicon-32x32.png?v=3",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png?v=3",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }

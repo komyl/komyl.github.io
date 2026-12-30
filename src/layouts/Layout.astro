@@ -13,12 +13,12 @@ interface Props {
 }
 
 const { title, description = SITE.description, type = 'website', publishedTime, noindex = false } = Astro.props;
-const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.role}`;
+const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
-const ogImage = new URL('/og.png', Astro.site ?? SITE.url).href;
+const ogImage = new URL('/og.png?v=3', Astro.site ?? SITE.url).href;
 ---
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,11 +29,15 @@ const ogImage = new URL('/og.png', Astro.site ?? SITE.url).href;
 		<meta name="author" content={SITE.name} />
 		<meta name="generator" content={Astro.generator} />
 
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<!-- Versioned multi-format favicons so browsers refresh the tab icon immediately -->
+		<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+		<link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32" />
+		<link rel="shortcut icon" href="/favicon.ico?v=3" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180" />
 		<link rel="manifest" href="/manifest.json" />
-		<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Writing`} href="/rss.xml" />
-		<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
-		<meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+		<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Research & Writing`} href="/rss.xml" />
+		<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)" />
 
 		<meta property="og:type" content={type} />
 		<meta property="og:site_name" content={SITE.name} />
@@ -50,17 +54,15 @@ const ogImage = new URL('/og.png', Astro.site ?? SITE.url).href;
 
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 
 		<script is:inline>
-			// Apply the saved / preferred theme before first paint to avoid a flash.
 			(function () {
 				var saved = null;
 				try { saved = localStorage.getItem('theme'); } catch (e) {}
-				var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+				var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 				document.documentElement.setAttribute('data-theme', theme);
 			})();
-			// Netlify Identity is only needed for CMS invite / password-recovery links.
 			if (/(invite|recovery|confirmation|email_change)_token=/.test(location.hash)) {
 				var s = document.createElement('script');
 				s.src = 'https://identity.netlify.com/v1/netlify-identity-widget.js';
@@ -90,11 +92,12 @@ const ogImage = new URL('/og.png', Astro.site ?? SITE.url).href;
 		left: 1rem;
 		top: -100px;
 		z-index: 100;
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 0.9rem;
 		border-radius: var(--radius);
-		background: var(--text);
+		background: var(--ink);
 		color: var(--bg);
+		font-size: 0.85rem;
 		font-weight: 500;
 	}
-	.skip-link:focus { top: 1rem; }
+	.skip-link:focus { top: 0.75rem; }
 </style>

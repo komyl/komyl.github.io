@@ -3,82 +3,94 @@ import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import { SITE, SOCIALS } from '../data/site';
 
-// Edit these lists to keep your toolbox up to date.
-const toolbox = [
-	{ group: 'Networking', items: ['Routing & switching', 'BGP', 'DNS', 'Network measurement', 'Out-of-band management (IPMI / BMC)'] },
-	{ group: 'Infrastructure', items: ['Linux', 'Server hardware', 'Automation', 'Observability', 'Self-hosted services'] },
-	{ group: 'Security research', items: ['Firmware reverse engineering', 'ARM', 'Binary patching', 'Vulnerability analysis', 'Cryptography'] },
-	{ group: 'Languages', items: ['Go', 'Python', 'Rust', 'C', 'Bash', 'TypeScript'] },
+const areas = [
+	{
+		group: 'Networking & Routing',
+		items: ['BGP & internet routing', 'Network measurement & looking glass', 'DNS & transport protocols', 'Out-of-band management (IPMI / BMC)'],
+	},
+	{
+		group: 'Infrastructure & Systems',
+		items: ['Linux systems engineering', 'High-performance networked services', 'Bare-metal server hardware', 'Automation & observability'],
+	},
+	{
+		group: 'Low-Level Security',
+		items: ['Firmware reverse engineering', 'ARM binary patching & W^X', 'Vulnerability & parser analysis', 'Applied cryptography'],
+	},
+	{
+		group: 'Languages',
+		items: ['Go', 'Rust', 'C', 'Python', 'Bash', 'TypeScript'],
+	},
 ];
 ---
-<Layout title="About" description="About Komeyl Kalhorinia — network and infrastructure engineer and security researcher.">
+<Layout title="About" description="About Komeyl Kalhorinia — internet infrastructure, BGP routing, high-performance systems, and low-level security research.">
 	<div class="container">
-		<header class="page-header">
-			<p class="eyebrow">About</p>
-			<h1 class="page-title">Engineer by trade,<br />researcher by habit.</h1>
+		<header class="page-head">
+			<p class="kicker">Profile / About</p>
+			<h1 class="page-title">About</h1>
 		</header>
 
-		<div class="about">
+		<div class="grid">
 			<div class="bio">
 				<p class="lede">
-					I'm Komeyl — a network and infrastructure engineer and security researcher. I work where
-					networks, the systems that run them, and the firmware underneath all meet.
+					I focus on internet infrastructure, BGP routing, high-performance networked systems, and low-level
+					security research—breaking down complex architectures to understand how they work and how they fail
+					at a fundamental level.
 				</p>
 				<p>
-					Day to day, I design, build and operate network and server infrastructure, and I write the tooling that
-					makes it observable and predictable — like a distributed, self-hosted looking glass for network operators.
+					My engineering work spans designing and operating reliable network infrastructure, writing operator
+					and systems-analysis tooling (such as a distributed, dependency-free Go looking glass), and auditing
+					the software and firmware underneath. On the security side, I work on binary reverse engineering,
+					protocol and parser vulnerabilities, and minimal, hardware-verified patches for out-of-support systems.
 				</p>
 				<p>
-					On the research side, I reverse engineer firmware and network-facing services to understand how they fail.
-					My most recent work patched five CVEs in end-of-life HPE iLO 4 BMC firmware directly in the ARM binary,
-					verified on real hardware, because the vendor no longer ships fixes for it.
+					A few principles guide what I build and publish: a strong belief in open-source software and open,
+					decentralized protocols; a commitment to freedom of speech and expression across digital mediums; and
+					the view that simple, auditable, robust systems consistently outperform complex, fragile ones.
 				</p>
 				<p>
-					My path here was not a straight line: I started out in medicine before turning to computing full-time.
-					I've always been drawn to complex systems — the human body then, networks and cryptography now — and to
-					the question of how they break.
+					My route into computing wasn't conventional—I started in medicine before pivoting full-time to systems
+					and networks. The common thread has always been an interest in intricate systems and first-principles
+					debugging. Outside of work, I spend time on chess, mathematics, travel, and independent research.
 				</p>
-				<p>
-					I care about an open, decentralized internet, free software and freedom of expression. Outside of work
-					you'll find me playing chess, reading about mathematics, travelling, or deep in whatever research rabbit hole
-					has my attention that week.
-				</p>
-				<div class="cta">
-					<a href="/contact/" class="btn btn--primary">Get in touch <Icon name="arrow-right" /></a>
-					<a href="/projects/" class="btn">See my work</a>
-				</div>
 			</div>
 
-			<aside class="glance card" aria-label="At a glance">
+			<aside class="ledger" aria-label="Summary">
 				<dl>
-					<div><dt class="eyebrow">Role</dt><dd>Network &amp; Infrastructure Engineer</dd></div>
-					<div><dt class="eyebrow">Research</dt><dd>Firmware &amp; network security</dd></div>
-					<div><dt class="eyebrow">Open to</dt><dd>Engineering roles, consulting, research collaborations</dd></div>
 					<div>
-						<dt class="eyebrow">Contact</dt>
-						<dd><a href={`mailto:${SITE.email}`} class="mail mono">{SITE.email}</a></dd>
+						<dt class="kicker">Focus</dt>
+						<dd>Internet infrastructure, BGP routing, high-performance systems</dd>
+					</div>
+					<div>
+						<dt class="kicker">Research</dt>
+						<dd>Firmware reverse engineering, ARM binary patching, vulnerability analysis</dd>
+					</div>
+					<div>
+						<dt class="kicker">Contact</dt>
+						<dd><a href={`mailto:${SITE.email}`} class="mono inline-link">{SITE.email}</a></dd>
+					</div>
+					<div>
+						<dt class="kicker">Links</dt>
+						<dd class="link-row mono">
+							<a href={SOCIALS.github} target="_blank" rel="noopener noreferrer" class="inline-link">GitHub <Icon name="arrow-up-right" size={12} /></a>
+							<a href={SOCIALS.x} target="_blank" rel="noopener noreferrer" class="inline-link">X <Icon name="arrow-up-right" size={12} /></a>
+							<a href={SOCIALS.linktree} target="_blank" rel="noopener noreferrer" class="inline-link">Linktree <Icon name="arrow-up-right" size={12} /></a>
+						</dd>
 					</div>
 				</dl>
-				<div class="socials">
-					<a href={SOCIALS.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Icon name="github" /></a>
-					<a href={SOCIALS.x} target="_blank" rel="noopener noreferrer" aria-label="X / Twitter"><Icon name="x" /></a>
-					<a href={SOCIALS.linktree} target="_blank" rel="noopener noreferrer" aria-label="Linktree"><Icon name="linktree" /></a>
-				</div>
 			</aside>
 		</div>
 
-		<section class="section toolbox-section" aria-labelledby="toolbox-title">
-			<div class="section-head">
-				<div>
-					<p class="eyebrow">Toolbox</p>
-					<h2 id="toolbox-title">What I work with</h2>
-				</div>
+		<section class="band" aria-labelledby="areas-heading">
+			<div class="section-bar">
+				<h2 id="areas-heading">Technical Areas</h2>
 			</div>
-			<div class="toolbox">
-				{toolbox.map((t) => (
-					<div class="tool-group">
-						<h3>{t.group}</h3>
-						<ul>{t.items.map((i) => <li class="tag">{i}</li>)}</ul>
+			<div class="matrix">
+				{areas.map((a) => (
+					<div class="col">
+						<h3>{a.group}</h3>
+						<ul>
+							{a.items.map((item) => <li>{item}</li>)}
+						</ul>
 					</div>
 				))}
 			</div>
@@ -87,48 +99,51 @@ const toolbox = [
 </Layout>
 
 <style>
-	.page-title br { display: none; }
-	@media (min-width: 720px) { .page-title br { display: inline; } }
-
-	.about {
+	.grid {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 340px;
-		gap: clamp(2rem, 6vw, 5rem);
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+		gap: clamp(2rem, 6vw, 4.5rem);
 		align-items: start;
+		padding-bottom: clamp(2rem, 5vw, 3.5rem);
 	}
-	.bio { display: grid; gap: 1.25rem; max-width: 66ch; }
-	.bio p:not(.lede) { color: var(--text-secondary); font-size: 1.02rem; line-height: 1.75; }
-	.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+	.bio { display: grid; gap: 1.2rem; max-width: 64ch; }
+	.bio p:not(.lede) { color: var(--ink-secondary); font-size: 0.98rem; line-height: 1.72; }
 
-	.glance { position: sticky; top: calc(var(--header-h) + 1.5rem); padding: 1.5rem; }
-	dl { display: grid; gap: 1.2rem; }
-	dt { margin-bottom: 0.3rem; font-size: 0.7rem; }
-	dd { margin: 0; font-size: 0.95rem; color: var(--text); line-height: 1.45; }
-	.mail { font-size: 0.85rem; color: var(--text-secondary); border-bottom: 1px solid var(--border-strong); }
-	.mail:hover { color: var(--accent); border-color: var(--accent); }
-	.socials { display: flex; gap: 0.5rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
-	.socials a {
+	.ledger { border-top: 2px solid var(--ink); }
+	.ledger dl { display: grid; }
+	.ledger dl > div {
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--border);
 		display: grid;
-		place-items: center;
-		width: 38px;
-		height: 38px;
-		border-radius: 999px;
-		border: 1px solid var(--border);
-		color: var(--text-secondary);
-		transition: all 0.2s var(--ease);
+		gap: 0.25rem;
 	}
-	.socials a:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
-
-	.toolbox-section { margin-top: clamp(3rem, 7vw, 5rem); border-top: 1px solid var(--border); }
-	.toolbox { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
-	.tool-group h3 { font-size: 0.98rem; margin-bottom: 0.9rem; letter-spacing: -0.01em; }
-	.tool-group ul { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; }
-	.tool-group .tag { height: auto; padding: 0.3rem 0.55rem; white-space: normal; line-height: 1.3; }
-
-	@media (max-width: 960px) {
-		.about { grid-template-columns: 1fr; }
-		.glance { position: static; }
-		.toolbox { grid-template-columns: repeat(2, 1fr); }
+	.ledger dt { font-size: 0.68rem; }
+	.ledger dd { margin: 0; font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.45; }
+	.link-row { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.8rem; }
+	.inline-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		color: var(--ink);
+		border-bottom: 1px solid var(--border-strong);
+		padding-bottom: 1px;
 	}
-	@media (max-width: 560px) { .toolbox { grid-template-columns: 1fr; } }
+	.inline-link:hover { color: var(--accent); border-color: var(--accent); }
+
+	.matrix {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 2rem;
+	}
+	.col h3 { font-size: 0.92rem; margin-bottom: 0.85rem; color: var(--ink); }
+	.col ul { list-style: none; padding: 0; display: grid; gap: 0.45rem; }
+	.col li { font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.45; }
+
+	@media (max-width: 900px) {
+		.grid { grid-template-columns: 1fr; }
+		.matrix { grid-template-columns: repeat(2, 1fr); }
+	}
+	@media (max-width: 560px) {
+		.matrix { grid-template-columns: 1fr; }
+	}
 </style>

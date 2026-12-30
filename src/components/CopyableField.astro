@@ -12,13 +12,14 @@ const { label, value } = Astro.props;
 	<code class="value mono" title={value}>{value}</code>
 	<button
 		type="button"
-		class="copy-btn"
+		class="copy-btn mono"
 		data-copy-value={value}
 		aria-label={`Copy ${label}`}
 		title="Copy to clipboard"
 	>
-		<Icon name="copy" size={15} class="icon-copy" />
-		<Icon name="check" size={15} class="icon-check" />
+		<Icon name="copy" size={14} class="icon-copy" />
+		<Icon name="check" size={14} class="icon-check" />
+		<span class="copy-text">Copy</span>
 	</button>
 </div>
 
@@ -29,10 +30,15 @@ const { label, value } = Astro.props;
 			btn.dataset.bound = '1';
 			btn.addEventListener('click', async () => {
 				const value = btn.dataset.copyValue ?? '';
+				const label = btn.querySelector('.copy-text');
 				try {
 					await navigator.clipboard.writeText(value);
 					btn.classList.add('copied');
-					setTimeout(() => btn.classList.remove('copied'), 1600);
+					if (label) label.textContent = 'Copied';
+					setTimeout(() => {
+						btn.classList.remove('copied');
+						if (label) label.textContent = 'Copy';
+					}, 1600);
 				} catch {}
 			});
 		});
@@ -44,51 +50,50 @@ const { label, value } = Astro.props;
 <style>
 	.copy-row {
 		display: grid;
-		grid-template-columns: minmax(72px, 110px) minmax(0, 1fr) auto;
+		grid-template-columns: minmax(84px, 116px) minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 0.9rem;
-		padding: 0.7rem 0.9rem;
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		border: 1px solid var(--border);
-		transition: border-color 0.2s var(--ease);
+		padding: 0.65rem 0;
+		border-bottom: 1px solid var(--border);
 	}
-	.copy-row:hover { border-color: var(--border-strong); }
+	.copy-row:last-child { border-bottom: 0; }
 	.label {
-		font-size: 0.76rem;
-		color: var(--text-muted);
+		font-size: 0.74rem;
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		white-space: nowrap;
 	}
 	.value {
-		font-size: 0.84rem;
-		color: var(--text);
+		font-size: 0.82rem;
+		color: var(--ink);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		user-select: all;
 	}
 	.copy-btn {
-		display: inline-grid;
-		place-items: center;
-		width: 32px;
-		height: 32px;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		height: 28px;
+		padding: 0 0.55rem;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--border);
 		background: var(--surface);
-		color: var(--text-secondary);
+		color: var(--ink-muted);
+		font-size: 0.72rem;
 		cursor: pointer;
-		transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+		transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 	}
-	.copy-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+	.copy-btn:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-hover); }
 	.copy-btn :global(.icon-check) { display: none; }
-	.copy-btn.copied { border-color: var(--accent); color: var(--accent); }
+	.copy-btn.copied { border-color: var(--status-ok); color: var(--status-ok); }
 	.copy-btn.copied :global(.icon-copy) { display: none; }
 	.copy-btn.copied :global(.icon-check) { display: block; }
 
 	@media (max-width: 560px) {
-		.copy-row { grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; }
+		.copy-row { grid-template-columns: 1fr auto; gap: 0.3rem 0.75rem; }
 		.label { grid-column: 1 / -1; }
 	}
 </style>
