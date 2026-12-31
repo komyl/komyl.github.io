@@ -1,6 +1,8 @@
 ---
 name: KoRoute
-summary: Cross-platform networking project with a Rust core and native Swift and Kotlin clients.
+summary: "KoRoute is a local-first, multi-provider AI client: one harness that
+  speaks to any OpenAI-compatible, Gemini-native, or Anthropic-style API with a
+  BYOK (bring your own key) model."
 category: Personal & Academic
 status: active
 technologies:
